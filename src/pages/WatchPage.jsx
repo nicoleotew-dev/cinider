@@ -1,0 +1,345 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronUp, List } from "lucide-react";
+import SEO from "@/components/SEO";
+import PlayerBar from "@/components/watch/PlayerBar";
+import PlayerLoading from "@/components/watch/PlayerLoading";
+import ServerPicker from "@/components/watch/ServerPicker";
+import EpisodesPanel from "@/components/watch/EpisodesPanel";
+import { tmdb, img } from "@/lib/tmdb";
+import {
+  ANIME_SOURCE, PLAYER_SOURCE_OPTIONS, DEFAULT_PLAYER_SOURCE, getEmbedUrl,
+  isAnimeTitle, isRedirectBlockOn, setRedirectBlock,
+} from "@/lib/playerServers";
+import { applyVolume } from "@/lib/tvRemote";
+import { getHistory, recordHistory, getResume } from "@/lib/history";
+import { markWatched } from "@/lib/activity";
+
+const SOURCE_KEY = "cinider:watch:source";
+
+const readSource = () => {
+  try {
+    return window.localStorage.getItem(SOURCE_KEY) || DEFAULT_PLAYER_SOURCE;
+  } catch {
+    return DEFAULT_PLAYER_SOURCE;
+  }
+};
+
+/** Player pop-up: /watch/movie/:id and /watch/tv/:id/:season/:episode */
+export default function WatchPage() {
+  const params = useParams();
+  const navigate = useNavigate();
+  const mediaType = params.type === "tv" ? "tv" : "movie";
+  const id = params.id;
+  const [season, setSeason] = useState(Number(params.season) || 1);
+  const [episode, setEpisode] = useState(Number(params.episode) || 1);
+  const [source, setSource] = useState(readSource);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [showEpisodes, setShowEpisodes] = useState(false);
+  const [barOpen, setBarOpen] = useState(true);
+  const [protectedMode, setProtectedMode] = useState(isRedirectBlockOn);
+  const [serverMenu, setServerMenu] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [watchedEpisodes, setWatchedEpisodes] = useState([]);
+  const shellRef = useRef(null);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    onChange();
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
+  }, []);
+
+  const toggleFullscreen = () => {
+    const el = shellRef.current;
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        Promise.resolve(exit?.call(document)).catch(() => {});
+      } else {
+        const request = el?.requestFullscreen || el?.webkitRequestFullscreen;
+        Promise.resolve(request?.call(el)).catch(() => {});
+      }
+    } catch {
+      /* the browser refused the request */
+    }
+  };
+
+  useEffect(() => {
+    setSeason(Number(params.season) || 1);
+    setEpisode(Number(params.episode) || 1);
+  }, [params.season, params.episode, id]);
+
+  useEffect(() => {
+    // Cinanime is picked automatically for anime, so it never becomes the
+    // saved default for everything else.
+    if (source === ANIME_SOURCE) return;
+    try {
+      window.localStorage.setItem(SOURCE_KEY, source);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [source]);
+
+  useEffect(() => {
+    applyVolume();
+  }, [reloadKey, source]);
+
+  // Opening a title goes straight to full screen. The browser only allows it
+  // from a gesture, so the first tap or key press retries it once.
+  useEffect(() => {
+    const goFullscreen = () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const el = shellRef.current;
+      if (!el) return;
+      try {
+        const request = el.requestFullscreen || el.webkitRequestFullscreen;
+        Promise.resolve(request?.call(el)).catch(() => {});
+      } catch {
+        /* the browser refused — the full-screen button still works */
+      }
+    };
+    goFullscreen();
+    const events = ["pointerdown", "keydown", "touchstart"];
+    events.forEach((name) => document.addEventListener(name, goFullscreen, { once: true, capture: true }));
+    return () => events.forEach((name) => document.removeEventListener(name, goFullscreen, true));
+  }, []);
+
+  const { data } = useQuery({
+    queryKey: ["tmdb", mediaType, id],
+    queryFn: () => tmdb(`/${mediaType}/${id}`),
+    enabled: !!id,
+  });
+
+  // Anime opens on Cinanime (anigato.lol) instead of the saved default server.
+  useEffect(() => {
+    if (!data || !isAnimeTitle(data)) return;
+    setSource(ANIME_SOURCE);
+    setReloadKey(0);
+  }, [data]);
+
+  const { data: seasonData } = useQuery({
+    queryKey: ["tmdb", "tv", id, "season", season],
+    queryFn: () => tmdb(`/tv/${id}/season/${season}`),
+    enabled: mediaType === "tv" && !!id,
+  });
+
+  useEffect(() => {
+    if (!data) return;
+    const resume = getResume(id, mediaType);
+    const alreadyAt = resume && resume.season === season && resume.episode === episode;
+    recordHistory({
+      id: data.id,
+      type: mediaType,
+      title: data.title || data.name,
+      poster_path: data.poster_path,
+      backdrop_path: data.backdrop_path,
+      season: mediaType === "tv" ? season : undefined,
+      episode: mediaType === "tv" ? episode : undefined,
+      progress: alreadyAt ? resume.progress : 5,
+    });
+    markWatched(data, mediaType, mediaType === "tv" ? { season, episode } : {});
+  }, [data, id, mediaType, season, episode]);
+
+  // Episodes already opened for this season are marked as watched in the list.
+  useEffect(() => {
+    if (mediaType !== "tv") {
+      setWatchedEpisodes([]);
+      return;
+    }
+    const seen = getHistory()
+      .filter((item) => String(item.id) === String(id) && item.type === "tv" && item.season === season)
+      .map((item) => item.episode);
+    setWatchedEpisodes(seen);
+  }, [id, mediaType, season, episode]);
+
+  const baseEmbed = useMemo(
+    () => (id ? getEmbedUrl(source, mediaType, id, season, episode, reloadKey) : ""),
+    [source, mediaType, id, season, episode, reloadKey],
+  );
+
+  // Autoplay is allowed on the frame; muting just asks the player to start muted.
+  const embedUrl = useMemo(() => {
+    if (!baseEmbed) return "";
+    if (!muted) return baseEmbed;
+    return `${baseEmbed}${baseEmbed.includes("?") ? "&" : "?"}mute=1`;
+  }, [baseEmbed, muted]);
+
+  // The loader runs until the embed answers — no failure message.
+  useEffect(() => {
+    if (embedUrl) setLoading(true);
+  }, [embedUrl]);
+
+  const urlFor = useCallback(
+    (serverId) => getEmbedUrl(serverId, mediaType, id, season, episode, 0),
+    [mediaType, id, season, episode],
+  );
+
+  const title = data?.title || data?.name || "Watch";
+  const backdrop = img(data?.backdrop_path, "w1280");
+  const episodes = seasonData?.episodes || [];
+  const seasons = (data?.seasons || []).filter((s) => s.season_number > 0);
+  const detailPath = mediaType === "tv" ? `/tv/${id}` : `/movie/${id}`;
+  const isSeries = mediaType === "tv";
+  const serverLabel = PLAYER_SOURCE_OPTIONS.find((option) => option.id === source)?.label || "This server";
+
+  const episodeIndex = episodes.findIndex((ep) => ep.episode_number === episode);
+  const nextEpisode = episodes[episodeIndex + 1];
+  const prevEpisode = episodes[episodeIndex - 1];
+  const nextSeason = seasons.find((s) => s.season_number === season + 1);
+
+  const close = () => navigate(detailPath);
+
+  const changeServer = (nextId) => {
+    setSource(nextId);
+    // Retry count also picks the mirror host, so a new server starts fresh.
+    setReloadKey(0);
+  };
+
+  const goNextEpisode = () => {
+    if (nextEpisode) setEpisode(nextEpisode.episode_number);
+    else if (nextSeason) {
+      setSeason(nextSeason.season_number);
+      setEpisode(1);
+    }
+  };
+
+  // "Next" follows the series, or replays the title for a movie.
+  const goNext = () => {
+    if (isSeries && (nextEpisode || nextSeason)) goNextEpisode();
+    else setReloadKey((value) => value + 1);
+  };
+
+  const toggleProtection = () => {
+    setProtectedMode(setRedirectBlock(!protectedMode));
+    setReloadKey((value) => value + 1);
+  };
+
+  const pickEpisode = (number) => {
+    setEpisode(number);
+    setShowEpisodes(false);
+  };
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      if (serverMenu) setServerMenu(false);
+      else if (showEpisodes) setShowEpisodes(false);
+      else close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [serverMenu, showEpisodes]);
+
+  return (
+    <div className="fixed inset-0 z-[90] flex flex-col bg-black">
+      <SEO
+        title={`${title} — Watch on Cinider`}
+        description={data?.overview ? data.overview.slice(0, 155) : `Stream ${title} free on Cinider.`}
+        image={backdrop || undefined}
+      />
+
+      <div
+        ref={shellRef}
+        className="bb-watch-shell relative flex w-full flex-1 flex-col overflow-hidden bg-black"
+      >
+        <div
+          className="bb-watch-stage relative min-h-0 w-full flex-1 bg-black"
+          onClick={() => !barOpen && setBarOpen(true)}
+        >
+          {embedUrl && (
+            <iframe
+              key={`${source}-${reloadKey}-${season}-${episode}-${protectedMode}-${muted}`}
+              src={embedUrl}
+              title={title}
+              className="absolute inset-0 h-full w-full"
+              sandbox={protectedMode ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
+              referrerPolicy="origin"
+              onLoad={() => setLoading(false)}
+            />
+          )}
+
+          {loading && <PlayerLoading serverLabel={serverLabel} onServers={() => setServerMenu(true)} />}
+
+          {isSeries && !showEpisodes && (
+            <button
+              onClick={() => setShowEpisodes(true)}
+              className="absolute right-3 top-3 z-20 inline-flex h-12 items-center gap-2 rounded-full bg-black/55 px-5 text-[15px] font-bold text-white outline-none backdrop-blur transition hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <List className="h-5 w-5" /> Episodes
+            </button>
+          )}
+        </div>
+
+        {!barOpen && (
+          <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center">
+            <button
+              onClick={() => setBarOpen(true)}
+              aria-label="Show controls"
+              title="Show controls"
+              className="grid h-9 w-32 place-items-center rounded-t-lg bg-transparent text-white/60 outline-none transition hover:text-white focus-visible:text-white"
+            >
+              <ChevronUp className="h-6 w-6" />
+            </button>
+          </div>
+        )}
+
+        {barOpen && (
+          <PlayerBar
+            badge={isSeries ? `S${season}·E${episode}` : "MOVIE"}
+            title={title}
+            nextLabel={isSeries ? "Next episode" : "Next"}
+            onNext={goNext}
+            onFullscreen={toggleFullscreen}
+            isFullscreen={isFullscreen}
+            onServers={() => setServerMenu(true)}
+            showNext={isSeries}
+            onSandbox={toggleProtection}
+            sandboxOn={protectedMode}
+            onHide={() => setBarOpen(false)}
+            onClose={close}
+          />
+        )}
+
+        {showEpisodes && isSeries && (
+          <EpisodesPanel
+            seasons={seasons}
+            season={season}
+            episodes={episodes}
+            episode={episode}
+            watched={watchedEpisodes}
+            onSeason={(number) => {
+              setSeason(number);
+              setEpisode(1);
+            }}
+            onEpisode={pickEpisode}
+            onClose={() => setShowEpisodes(false)}
+          />
+        )}
+
+        {/* Inside the player shell so it stays visible in real full screen. */}
+        {serverMenu && (
+          <ServerPicker
+            options={PLAYER_SOURCE_OPTIONS}
+            active={source}
+            urlFor={urlFor}
+            onPick={(nextId) => {
+              changeServer(nextId);
+              setServerMenu(false);
+            }}
+            onClose={() => setServerMenu(false)}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
