@@ -65,7 +65,7 @@ const Row = ({ item, collapsed, count }) => {
           >
             <Icon className="h-[22px] w-[22px]" />
           </span>
-          {!collapsed && <span className="truncate text-[15.5px] font-semibold uppercase tracking-[0.03em]">{item.label}</span>}
+          {!collapsed && <span className="truncate text-[14.5px] font-semibold uppercase tracking-[0.03em]">{item.label}</span>}
           {!collapsed && count !== undefined && count > 0 && (
             <span
               className={`ml-auto rounded-full px-2 py-0.5 text-[12px] font-bold ${
@@ -97,7 +97,7 @@ const ActionRow = ({ onClick, label, hint, icon: Icon, children, collapsed }) =>
     )}
     {!collapsed && (
       <span className="min-w-0">
-        <span className="block truncate text-[15.5px] font-semibold uppercase tracking-[0.03em]">{label}</span>
+        <span className="block truncate text-[14.5px] font-semibold uppercase tracking-[0.03em]">{label}</span>
         {hint && <span className="block truncate text-[12px] text-muted-foreground">{hint}</span>}
       </span>
     )}
@@ -204,7 +204,7 @@ const SideRail = () => {
           <BrandLogo size={28} withWordmark={false} />
         </span>
         {!collapsed && (
-          <span className="text-[20px] font-black uppercase tracking-[0.16em] text-foreground">
+          <span className="text-[18px] font-black uppercase tracking-[0.14em] text-foreground">
             Cin<span className="text-primary">ider</span>
           </span>
         )}
