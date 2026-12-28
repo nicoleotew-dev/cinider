@@ -274,17 +274,17 @@
   84%, 100% { opacity: 0; transform: translateY(-78px) scale(0.1); }
 }
 
-.cinider-fire-mark { animation: ciniderMarkIgnite 15s ease-in-out both; }
+ .cinider-fire-mark { animation: ciniderMarkIgnite 6s ease-in-out both; }
 .cinider-fire-aura {
-  animation: ciniderFireAura 15s ease-in-out both;
+  animation: ciniderFireAura 6s ease-in-out both;
   filter: blur(14px);
 }
 .cinider-fire-haze {
-  animation: ciniderHaze 15s ease-in-out both;
+  animation: ciniderHaze 6s ease-in-out both;
   background: radial-gradient(circle, hsl(var(--accent) / 0.34), hsl(var(--primary) / 0.14) 42%, transparent 70%);
 }
-.cinider-splash-name { animation: ciniderReveal 15s ease-out both; }
-.cinider-splash-tagline { animation: ciniderTaglineReveal 15s ease-out both; }
+.cinider-splash-name { animation: ciniderReveal 6s ease-out both; }
+.cinider-splash-tagline { animation: ciniderTaglineReveal 6s ease-out both; }
 .cinider-ember {
   position: absolute;
   bottom: 18%;
@@ -293,7 +293,7 @@
   border-radius: 9999px;
   background: hsl(var(--accent));
   box-shadow: 0 0 8px hsl(var(--accent));
-  animation: ciniderEmberRise 6s ease-out 4.5s both;
+  animation: ciniderEmberRise 1.8s ease-out 4.1s both;
 }
 .cinider-ember-one { left: 26%; }
 .cinider-ember-two { left: 53%; animation-delay: 5.1s; }

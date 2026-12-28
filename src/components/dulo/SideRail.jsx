@@ -13,6 +13,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { translate } from "@/lib/i18n";
 import { getActiveProfile, isKidsMode, PROFILES_EVENT } from "@/lib/profiles";
 import { openProfilePicker } from "@/components/ProfileGate";
+import { TV_SECTION_EVENT, getTvSection, sectionForPath, setTvSection } from "@/lib/tvNavigation";
 
 const RAIL_KEY = "cinider:rail:collapsed";
 const EXPANDED = 296;
@@ -39,28 +40,32 @@ const ProfileDot = ({ size = "h-11 w-11" }) => {
   );
 };
 
-const Row = ({ item, collapsed, count }) => {
+const Row = ({ item, collapsed, count, activeSection, setActiveSection }) => {
   const Icon = item.icon;
+  const section = sectionForPath(item.to);
   return (
     <NavLink
       to={item.to}
       title={item.label}
       aria-label={item.label}
-      className={({ isActive }) =>
-        `group flex h-16 items-center gap-3 rounded-2xl px-2 outline-none transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-          collapsed ? "justify-center" : ""
-        } ${
-          isActive
-            ? "bg-primary text-primary-foreground shadow-sm"
-            : "text-foreground/75 hover:bg-foreground/[0.07] hover:text-foreground"
-        } ${item.glow ? "cinider-award-glow" : ""}`
-      }
+      onClick={() => {
+        if (section) {
+          setTvSection(section);
+          setActiveSection(section);
+        }
+      }}
+      className={`group flex h-16 items-center gap-3 rounded-2xl px-2 outline-none transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+        collapsed ? "justify-center" : ""
+      } ${
+        activeSection === section
+          ? "bg-primary text-primary-foreground shadow-sm"
+          : "text-foreground/75 hover:bg-foreground/[0.07] hover:text-foreground"
+      } ${item.glow ? "cinider-award-glow" : ""}`}
     >
-      {({ isActive }) => (
-        <>
+      <>
           <span
             className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl transition ${
-              isActive ? "bg-white/20" : "bg-foreground/[0.07] group-hover:bg-foreground/10"
+              activeSection === section ? "bg-white/20" : "bg-foreground/[0.07] group-hover:bg-foreground/10"
             }`}
           >
             <Icon className="h-[22px] w-[22px]" />
@@ -69,14 +74,13 @@ const Row = ({ item, collapsed, count }) => {
           {!collapsed && count !== undefined && count > 0 && (
             <span
               className={`ml-auto rounded-full px-2 py-0.5 text-[12px] font-bold ${
-                isActive ? "bg-white/25 text-white" : "bg-foreground/10 text-foreground/80"
+                activeSection === section ? "bg-white/25 text-white" : "bg-foreground/10 text-foreground/80"
               }`}
             >
               {count}
             </span>
           )}
         </>
-      )}
     </NavLink>
   );
 };
@@ -107,6 +111,7 @@ const ActionRow = ({ onClick, label, hint, icon: Icon, children, collapsed }) =>
 /** Cinider navigation: bold TV-style panel that collapses to an icon rail. */
 const SideRail = () => {
   const [collapsed, setCollapsed] = useState(false);
+  const [activeSection, setActiveSection] = useState(getTvSection);
   const myList = useMyList();
   const liked = useLikedVideos();
   const unseenAwards = useUnseenAwards();
@@ -141,6 +146,20 @@ const SideRail = () => {
       /* storage unavailable */
     }
   }, [collapsed]);
+
+  useEffect(() => {
+    const mainSection = sectionForPath(location.pathname);
+    if (mainSection) {
+      setTvSection(mainSection);
+      setActiveSection(mainSection);
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const syncSection = (event) => setActiveSection(event.detail?.section || getTvSection());
+    window.addEventListener(TV_SECTION_EVENT, syncSection);
+    return () => window.removeEventListener(TV_SECTION_EVENT, syncSection);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -222,10 +241,10 @@ const SideRail = () => {
       <nav ref={navRef} className="flex-1 overflow-y-auto scrollbar-hide">
         <div className="flex flex-col gap-1">
           {groups.flatMap((group) => group.items).map((item) => (
-            <Row key={item.label} item={item} collapsed={collapsed} count={item.count} />
+            <Row key={item.label} item={item} collapsed={collapsed} count={item.count} activeSection={activeSection} setActiveSection={setActiveSection} />
           ))}
 
-          <Row item={{ to: "/settings", label: t("Settings"), icon: Settings }} collapsed={collapsed} />
+          <Row item={{ to: "/settings", label: t("Settings"), icon: Settings }} collapsed={collapsed} activeSection={activeSection} setActiveSection={setActiveSection} />
 
           <ActionRow
             onClick={openProfilePicker}

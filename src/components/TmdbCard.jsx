@@ -20,7 +20,7 @@ const TmdbCard = ({ item, type, width, fill, rank }) => {
     <Link
       to={to}
       title={title}
-      className={`group relative flex flex-shrink-0 snap-start flex-col gap-1.5 outline-none transition-transform duration-300 hover:z-30 focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background md:hover:scale-[1.1] ${sizingClass}`}
+      className={`group relative flex flex-shrink-0 snap-start flex-col gap-1.5 outline-none transition-transform duration-300 hover:z-30 focus-visible:z-30 focus-visible:scale-[1.06] focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-background md:hover:scale-[1.1] ${sizingClass}`}
       style={inlineStyle}
     >
       <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-card ring-1 ring-white/5 transition duration-300 group-hover:shadow-[0_18px_44px_rgba(0,0,0,0.6)] group-hover:ring-primary/70">
@@ -30,9 +30,9 @@ const TmdbCard = ({ item, type, width, fill, rank }) => {
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100" />
 
-        <div className="absolute inset-x-0 bottom-0 translate-y-2 p-2.5 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+        <div className="absolute inset-x-0 bottom-0 translate-y-2 p-2.5 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold text-white/70">
             {mediaType === "tv" ? "Series" : "Movie"}
             {year && (

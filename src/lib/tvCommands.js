@@ -20,7 +20,7 @@ const FOCUSABLE =
 
 export function focusables() {
   return Array.from(document.querySelectorAll(FOCUSABLE)).filter(
-    (el) => el.offsetParent !== null && !el.hasAttribute("data-no-focus"),
+    (el) => el.offsetParent !== null && !el.hasAttribute("data-no-focus") && el.getAttribute("aria-hidden") !== "true",
   );
 }
 
@@ -30,7 +30,8 @@ export function moveFocus(direction) {
   if (!list.length) return;
   const current = document.activeElement;
   if (!current || !list.includes(current)) {
-    list[0].focus();
+    const first = list.find((el) => el.closest("aside")) || list[0];
+    first.focus();
     list[0].scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
     return;
   }
@@ -42,6 +43,7 @@ export function moveFocus(direction) {
   let bestScore = Infinity;
   for (const el of list) {
     if (el === current) continue;
+    if (el.closest("[aria-hidden='true']")) continue;
     const rect = el.getBoundingClientRect();
     const dx = rect.left + rect.width / 2 - cx;
     const dy = rect.top + rect.height / 2 - cy;

@@ -1,0 +1,9 @@
+{
+  "appId": "com.cinider.app",
+  "appName": "Cinider",
+  "webDir": "dist/client",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

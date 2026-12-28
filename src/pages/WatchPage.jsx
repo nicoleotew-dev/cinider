@@ -47,6 +47,15 @@ export default function WatchPage() {
   const shellRef = useRef(null);
 
   useEffect(() => {
+    const seek = (event) => {
+      const iframe = document.querySelector(".bb-watch-stage iframe");
+      iframe?.contentWindow?.postMessage({ ciniderSeek: event.detail?.delta }, "*");
+    };
+    window.addEventListener("cinider:player-seek", seek);
+    return () => window.removeEventListener("cinider:player-seek", seek);
+  }, []);
+
+  useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
     document.addEventListener("fullscreenchange", onChange);
     document.addEventListener("webkitfullscreenchange", onChange);

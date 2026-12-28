@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-const DURATION_MS = 1500;
-const FADE_MS = 500;
+const DURATION_MS = 6000;
+const FADE_MS = 700;
 
 const AppSplashScreen = () => {
   const [visible, setVisible] = useState(true);
@@ -39,7 +39,7 @@ const AppSplashScreen = () => {
           <span className="cinider-ember cinider-ember-three" aria-hidden="true" />
         </div>
         <h1 className="cinider-splash-name mt-5 text-4xl font-extrabold text-foreground sm:text-5xl">Cinider</h1>
-        <p className="cinider-splash-tagline mt-2 text-sm font-medium text-foreground/80 sm:text-base">More than entertainment</p>
+        <p className="cinider-splash-tagline mt-2 text-sm font-medium text-foreground/80 sm:text-base">Cinider. More Than Entertainment.</p>
       </div>
     </div>
   );
