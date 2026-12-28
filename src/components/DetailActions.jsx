@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Bookmark, Check, Heart } from "lucide-react";
+import { Bookmark, Check, Heart, Play } from "lucide-react";
 import { useMyList, toggleMyList } from "@/hooks/useMyList";
 import { isFavourited, isWatched, markWatched, recordWatchlistAdd, toggleFavourite } from "@/lib/activity";
 
 /** Watchlist, favourite and mark-as-watched controls for a movie or series. */
-export default function DetailActions({ item, type, episode }) {
+export default function DetailActions({ item, type, episode, trailerKey, onTrailer }) {
   const list = useMyList();
   const mediaType = type || item.media_type || (item.first_air_date ? "tv" : "movie");
   const [liked, setLiked] = useState(false);
@@ -44,6 +44,11 @@ export default function DetailActions({ item, type, episode }) {
       <button onClick={markSeen} className={`${base} ${watched ? on : off}`}>
         <Check className="h-4 w-4" /> {watched ? "Watched" : "Mark as watched"}
       </button>
+      {trailerKey && (
+        <button onClick={() => onTrailer?.(trailerKey)} className={`${base} ${off}`}>
+          <Play className="h-4 w-4 fill-current" /> Trailer
+        </button>
+      )}
     </div>
   );
 }

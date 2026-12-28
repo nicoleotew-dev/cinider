@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronUp, List } from "lucide-react";
+import { ChevronUp } from "lucide-react";
 import SEO from "@/components/SEO";
 import PlayerBar from "@/components/watch/PlayerBar";
 import PlayerLoading from "@/components/watch/PlayerLoading";
@@ -270,14 +270,6 @@ export default function WatchPage() {
 
           {loading && <PlayerLoading serverLabel={serverLabel} onServers={() => setServerMenu(true)} />}
 
-          {isSeries && !showEpisodes && (
-            <button
-              onClick={() => setShowEpisodes(true)}
-              className="absolute right-3 top-3 z-20 inline-flex h-12 items-center gap-2 rounded-full bg-black/55 px-5 text-[15px] font-bold text-white outline-none backdrop-blur transition hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <List className="h-5 w-5" /> Episodes
-            </button>
-          )}
         </div>
 
         {!barOpen && (
@@ -303,6 +295,8 @@ export default function WatchPage() {
             isFullscreen={isFullscreen}
             onServers={() => setServerMenu(true)}
             showNext={isSeries}
+            showEpisodes={isSeries}
+            onEpisodes={() => setShowEpisodes(true)}
             onSandbox={toggleProtection}
             sandboxOn={protectedMode}
             onHide={() => setBarOpen(false)}

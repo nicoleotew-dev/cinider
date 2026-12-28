@@ -7,8 +7,6 @@ import TmdbRow from "@/components/TmdbRow";
 import DownloadButton from "@/components/DownloadButton";
 import DetailActions from "@/components/DetailActions";
 import TrailerModal from "@/components/TrailerModal";
-import WhereToWatch from "@/components/detail/WhereToWatch";
-import TrailerSection from "@/components/detail/TrailerSection";
 import { useTvDetail, useTvSeason, useTvSimilar, useTvRecommendations, useTrendingTv, usePopularTv, useTopRatedTv } from "@/hooks/useTmdb";
 import { img } from "@/lib/tmdb";
 import { getResume } from "@/lib/history";
@@ -137,7 +135,13 @@ const TVDetailPage = () => {
                 >
                   <Play className="w-4 h-4 fill-current" /> {resume ? "Resume" : "Play"} S{resumeSeason} E{resumeEpisode}
                 </Link>
-                <DetailActions item={data} type="tv" episode={{ season: resumeSeason, episode: resumeEpisode }} />
+                <DetailActions
+                  item={data}
+                  type="tv"
+                  episode={{ season: resumeSeason, episode: resumeEpisode }}
+                  trailerKey={(data.videos?.results || []).find((video) => video.site === "YouTube" && video.key)?.key}
+                  onTrailer={setTrailerKey}
+                />
                 <DownloadButton
                   id={`tv-${data.id}-s${activeSeason}-e1`}
                   type="tv"
@@ -197,19 +201,6 @@ const TVDetailPage = () => {
                             <span className={`absolute ${isPlaying ? "bottom-1.5 left-1.5" : "top-1.5 left-1.5"} px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-extrabold text-white`}>
                               E{ep.episode_number}
                             </span>
-                            <span className="absolute top-1.5 right-1.5 z-10">
-                              <DownloadButton
-                                size="icon"
-                                type="tv"
-                                tmdbId={String(data.id)}
-                                title={data.name}
-                                year={(data.first_air_date || "").slice(0, 4)}
-                                poster={poster}
-                                backdrop={backdrop}
-                                season={activeSeason}
-                                episode={ep.episode_number}
-                              />
-                            </span>
                           </Link>
                           <div className="mt-1.5 flex items-start gap-1.5">
                             <span className={`mt-0.5 w-3.5 h-3.5 rounded-full grid place-items-center flex-shrink-0 ${isPlaying ? "bg-[#F0202F]" : "bg-white/15"}`}>
@@ -251,10 +242,6 @@ const TVDetailPage = () => {
               </div>
             </section>
           )}
-
-          <TrailerSection videos={data.videos?.results} onPlay={setTrailerKey} />
-
-          <WhereToWatch id={data.id} type="tv" />
 
           {recs.length > 0 && (
             <div className="mt-10 -mx-[5%]">

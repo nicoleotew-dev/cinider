@@ -9,8 +9,6 @@ import { useMovieDetail, useMovieSimilar, useMovieRecommendations, useTrendingMo
 import { img } from "@/lib/tmdb";
 import DownloadButton from "@/components/DownloadButton";
 import DetailActions from "@/components/DetailActions";
-import WhereToWatch from "@/components/detail/WhereToWatch";
-import TrailerSection from "@/components/detail/TrailerSection";
 import InlineAdRow from "@/components/InlineAdRow";
 import AdSlot from "@/components/ads/AdSlot";
 import { movieSchema } from "@/lib/seoSchemas";
@@ -149,7 +147,12 @@ const MovieDetailPage = () => {
               </div>
 
               <div className="mt-3">
-                <DetailActions item={data} type="movie" />
+                <DetailActions
+                  item={data}
+                  type="movie"
+                  trailerKey={(data.videos?.results || []).find((video) => video.site === "YouTube" && video.key)?.key}
+                  onTrailer={setTrailerKey}
+                />
               </div>
             </div>
 
@@ -180,10 +183,6 @@ const MovieDetailPage = () => {
               </div>
             </section>
           )}
-
-          <TrailerSection videos={data.videos?.results} onPlay={setTrailerKey} />
-
-          <WhereToWatch id={data.id} type="movie" />
 
           {recs.length > 0 && (
             <div className="mt-10 -mx-[5%]">
