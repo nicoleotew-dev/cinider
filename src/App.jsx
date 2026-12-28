@@ -76,8 +76,8 @@ const App = () => {
   const isNative = typeof window !== "undefined" && Capacitor.isNativePlatform();
   const Router = isNative ? HashRouter : BrowserRouter;
   return (
-    <AuthProvider>
-      <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
         <AppSplashScreen />
         <TvExitDialog />
         <OfflineBanner />
@@ -117,8 +117,8 @@ const App = () => {
             </RouteErrorBoundary>
           </Router>
         </TooltipProvider>
-      </QueryClientProvider>
-    </AuthProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 };
 
