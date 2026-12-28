@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BRAND_LOGO_SRC } from "@/lib/brand";
 
 const DURATION_MS = 6000;
 const FADE_MS = 700;
@@ -32,8 +33,7 @@ const AppSplashScreen = () => {
       <div className="cinider-fire-haze absolute h-72 w-72 rounded-full" aria-hidden="true" />
       <div className="relative flex -translate-y-3 flex-col items-center px-6 text-center sm:-translate-y-5">
         <div className="relative h-36 w-36 sm:h-44 sm:w-44">
-          <img src="/cinider-flame.png" alt="" className="cinider-fire-aura absolute inset-0 h-full w-full object-contain" aria-hidden="true" />
-          <img src="/cinider-flame.png" alt="Cinider" className="cinider-fire-mark relative h-full w-full object-contain" />
+          <img src={BRAND_LOGO_SRC} alt="Cinider" className="cinider-fire-mark relative h-full w-full object-contain" />
           <span className="cinider-ember cinider-ember-one" aria-hidden="true" />
           <span className="cinider-ember cinider-ember-two" aria-hidden="true" />
           <span className="cinider-ember cinider-ember-three" aria-hidden="true" />

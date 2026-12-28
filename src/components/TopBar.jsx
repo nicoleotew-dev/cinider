@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { X, Menu, Home, Film, Tv, Clapperboard, Palette, Camera, Radio, Mic2, Bookmark, Heart, Settings, Shield, Library, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openTvRemote } from "@/lib/tvRemote";
+import { BRAND_LOGO_SRC } from "@/lib/brand";
 
 const primaryNav = [
   { to: "/home", label: "Home", icon: Home },
@@ -44,7 +45,7 @@ const TopBar = () => {
 
           <Link to="/home" className="flex items-center gap-2 flex-shrink-0">
             <img
-              src="/logo-compact.png"
+              src={BRAND_LOGO_SRC}
               alt="Cinider"
               className="h-8 w-8 object-contain"
             />
@@ -77,7 +78,7 @@ const TopBar = () => {
           <aside className="fixed bottom-0 left-0 top-0 z-[70] flex w-[82%] max-w-[300px] flex-col bg-card shadow-2xl">
             <div className="flex h-14 items-center justify-between border-b border-border px-4">
               <Link to="/home" onClick={() => setDrawerOpen(false)} className="flex items-center gap-2">
-                <img src="/logo-compact.png" alt="" className="h-8 w-8" />
+                <img src={BRAND_LOGO_SRC} alt="" className="h-8 w-8" />
                 <span className="text-base font-extrabold text-gradient-bb">Cinider</span>
               </Link>
               <button

@@ -4,6 +4,7 @@ import { Users, Smartphone } from "lucide-react";
 import { getActiveProfile, PROFILES_EVENT } from "@/lib/profiles";
 import { openProfilePicker } from "@/components/ProfileGate";
 import { openTvRemote } from "@/lib/tvRemote";
+import { BRAND_LOGO_SRC } from "@/lib/brand";
 import {
   Home, Film, Tv, Clapperboard, Palette, Camera, Radio, Mic2,
   Bookmark, Heart, Settings, Library, Search,
@@ -72,7 +73,7 @@ const SideNav = () => (
   <aside className="fixed bottom-0 left-0 top-0 z-40 hidden w-[280px] flex-col border-r border-primary/20 bg-gradient-to-b from-background to-surface-2 md:flex">
     <Link to="/home" className="flex items-center gap-2 px-4 h-14 border-b border-border/60">
       <img
-        src="/logo-compact.png"
+        src={BRAND_LOGO_SRC}
         alt="Cinider"
         className="h-8 w-8"
       />

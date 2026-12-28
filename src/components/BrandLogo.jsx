@@ -1,3 +1,5 @@
+import { BRAND_LOGO_SRC } from "@/lib/brand";
+
 const BrandLogo = ({ size = 56, withWordmark = true, wordmarkSize = "md", className = "" }) => {
   const wm = {
     sm: "text-base",
@@ -8,7 +10,7 @@ const BrandLogo = ({ size = 56, withWordmark = true, wordmarkSize = "md", classN
   return (
     <div className={`flex flex-col items-center ${className}`}>
       <img
-        src="/logo-compact.png"
+        src={BRAND_LOGO_SRC}
         alt="Cinider"
         style={{ width: size, height: size, objectFit: "contain" }}
       />
