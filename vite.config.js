@@ -14,6 +14,7 @@ const { dependencies } = JSON.parse(readFileSync(new URL("./package.json", impor
 // The SDK's realtime transports: not direct dependencies, but app code importing one would otherwise be a new one.
 const SDK_TRANSPORTS = ["partysocket", "socket.io-client"];
 const PREBUNDLE = [...Object.keys(dependencies).filter((name) => !NOT_PREBUNDLED.has(name)), ...SDK_TRANSPORTS];
+const isCapacitorBuild = process.env.CAPACITOR_BUILD === "1";
 // In dev the browser otherwise fetches the router as ~100 separate files after the load event, delaying hydration
 // by seconds behind the preview proxy. Browser only, and every browser entry point of the router, so one copy loads
 // (templates/tests/tanstack-dev-router checks it).
@@ -25,7 +26,7 @@ const BROWSER_PREBUNDLE = [
 ];
 
 export default defineConfig({
-  base: "/cinider/",
+  base: isCapacitorBuild ? "/" : "/cinider/",
   optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE] },
   environments: {
     ssr: {
@@ -46,10 +47,12 @@ export default defineConfig({
     cloudflare({ viteEnvironment: { name: "ssr" }, inspectorPort: false }),
     tanstackStart({
       srcDirectory: "src",
-      router: { basepath: "/cinider" },
+      router: { basepath: isCapacitorBuild ? "/" : "/cinider" },
+      pages: isCapacitorBuild ? [{ path: "/" }] : [],
       prerender: {
         enabled: true,
-        crawlLinks: true,
+        autoStaticPathsDiscovery: !isCapacitorBuild,
+        crawlLinks: !isCapacitorBuild,
         failOnError: false,
       },
     }),

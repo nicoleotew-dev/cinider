@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import TvExitDialog from "@/components/TvExitDialog";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
 import { AuthProvider } from "@/lib/AuthContext";
 
 import OfflineBanner from "@/components/OfflineBanner";
@@ -72,6 +73,8 @@ if (typeof window !== "undefined") {
 }
 
 const App = () => {
+  const isNative = typeof window !== "undefined" && Capacitor.isNativePlatform();
+  const Router = isNative ? HashRouter : BrowserRouter;
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
@@ -81,7 +84,7 @@ const App = () => {
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          <BrowserRouter basename="/cinider">
+          <Router basename={isNative ? undefined : import.meta.env.BASE_URL}>
             <ProfileGate />
             <RouteErrorBoundary>
               <Routes>
@@ -112,7 +115,7 @@ const App = () => {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </RouteErrorBoundary>
-          </BrowserRouter>
+          </Router>
         </TooltipProvider>
       </QueryClientProvider>
     </AuthProvider>
