@@ -24,7 +24,6 @@ import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
-import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
 import java.io.ByteArrayInputStream;
 import java.net.IDN;
@@ -68,8 +67,18 @@ public class MainActivity extends BridgeActivity {
         "anigato.lol"
     )));
 
+    private static final Set<String> PLAYER_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+        "vidzen.fun",
+        "cinesrc.st",
+        "vidy.st",
+        "vidlink.pro",
+        "embedmaster.link",
+        "anigato.lol"
+    )));
+
+    private static final Set<String> AD_RESOURCE_HOSTS = Collections.singleton("bancadeltempoidea.org");
+
     private static final Set<String> BLOCKED_AD_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "bancadeltempoidea.org",
         "directyp.org"
     )));
 
@@ -97,13 +106,20 @@ public class MainActivity extends BridgeActivity {
         settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(webView, POPUP_GUARD, Collections.singleton("https://*"));
+            Set<String> originRules = new HashSet<>();
+            originRules.add(appScheme + "://" + appHost);
+            for (String host : APP_RESOURCE_HOSTS) originRules.add("https://" + host);
+            for (String host : AD_RESOURCE_HOSTS) originRules.add("https://" + host);
+            try {
+                WebViewCompat.addDocumentStartJavaScript(webView, POPUP_GUARD, originRules);
+            } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException exception) {
+                Log.e(TAG, "Document-start popup guard is unavailable; native navigation guard remains active", exception);
+            }
         }
         webView.addJavascriptInterface(new AndroidBridge(), "Android");
 
         BridgeWebViewClient bridgeClient = bridge.getWebViewClient();
         bridge.setWebViewClient(new RestrictedWebViewClient(bridge, bridgeClient));
-        webView.setWebChromeClient(new RestrictedWebChromeClient(bridge));
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -149,11 +165,25 @@ public class MainActivity extends BridgeActivity {
         return false;
     }
 
+    private boolean isAdResourceHost(String host) {
+        if (host == null) return false;
+        String normalized = host.toLowerCase(Locale.ROOT);
+        for (String adHost : AD_RESOURCE_HOSTS) {
+            if (normalized.equals(adHost) || normalized.endsWith("." + adHost)) return true;
+        }
+        return false;
+    }
+
+    private boolean isAdNavigationHost(String host) {
+        return isBlockedAdHost(host) || isAdResourceHost(host);
+    }
+
     private boolean isAllowedResourceHost(String host) {
         if (host == null || isBlockedAdHost(host)) return false;
         String normalized = host.toLowerCase(Locale.ROOT);
         return appHost.equals(normalized)
             || APP_RESOURCE_HOSTS.contains(normalized)
+            || isAdResourceHost(normalized)
             || normalized.equals(currentPlayerHost);
     }
 
@@ -296,8 +326,14 @@ public class MainActivity extends BridgeActivity {
                 logBlocked(uri, "unsupported scheme");
                 return true;
             }
-            if (isBlockedAdHost(uri.getHost())) {
-                logBlocked(uri, "advertising host");
+            if (isAdNavigationHost(uri.getHost())) {
+                logBlocked(uri, "advertising navigation");
+                if (request.hasGesture()) openExternal(uri);
+                return true;
+            }
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+            if (PLAYER_HOSTS.contains(host) && !host.equals(currentPlayerHost)) {
+                logBlocked(uri, "navigation left the selected player host");
                 return true;
             }
             if (isAppUrl(uri)) {
@@ -374,18 +410,6 @@ public class MainActivity extends BridgeActivity {
         @Override
         public void onPageCommitVisible(WebView view, String url) {
             bridgeClient.onPageCommitVisible(view, url);
-        }
-    }
-
-    private final class RestrictedWebChromeClient extends BridgeWebChromeClient {
-        RestrictedWebChromeClient(Bridge bridge) {
-            super(bridge);
-        }
-
-        @Override
-        public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
-            Log.w(TAG, "Blocked WebView popup/new window");
-            return false;
         }
     }
 

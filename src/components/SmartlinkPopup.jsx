@@ -61,16 +61,17 @@ export default function SmartlinkPopup() {
   const [variation, setVariation] = useState(VARIATIONS[0]);
 
   useEffect(() => {
-    if (Capacitor.isNativePlatform() || isKidsMode() || seenThisSession() || Date.now() < readNextAt()) return undefined;
+    if (isKidsMode() || seenThisSession() || Date.now() < readNextAt()) return undefined;
     setVariation(VARIATIONS[Math.floor(Math.random() * VARIATIONS.length)]);
     const timer = setTimeout(() => setOpen(true), DELAY);
     return () => clearTimeout(timer);
   }, []);
 
-  if (Capacitor.isNativePlatform() || !open) return null;
+  if (!open) return null;
 
   const checkItOut = () => {
-    window.open(SMARTLINK, "_blank", "noopener,noreferrer");
+    if (Capacitor.isNativePlatform()) window.location.assign(SMARTLINK);
+    else window.open(SMARTLINK, "_blank", "noopener,noreferrer");
     setOpen(false);
     markSession();
     writeNextAt(Date.now() + COOLDOWN);

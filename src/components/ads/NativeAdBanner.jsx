@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Capacitor } from "@capacitor/core";
 import { isKidsMode } from "@/lib/profiles";
 import { AD_SLOTS_EVENT, isAdSlotOn } from "@/lib/adSlots";
 
@@ -48,7 +47,7 @@ export default function NativeAdBanner({ className = "", slot = "home-bottom", l
     return () => io.disconnect();
   }, [visible]);
 
-  if (Capacitor.isNativePlatform() || kids || !enabled) return null;
+  if (kids || !enabled) return null;
 
   return (
     <div
