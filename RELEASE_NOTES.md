@@ -14,6 +14,8 @@
 - Kept same-origin Cinider navigation silent and preserved the native offline retry behavior.
 - Retained four responsive, isolated ad placements on app-page footers and third-party cookie support; children profiles remain ad-free.
 - Retained custom server selection, previous-episode controls, Home exit confirmation, six-second first-session splash, and Android TV remote improvements.
+- Fixed the Android WebView asset base path and kept internal Capacitor navigation in the app.
+- Replaced the placeholder logo in app branding, PWA icons, Android launcher/adaptive icons, TV banner, and splash artwork.
 
 ## Navigation permission behavior
 
@@ -38,6 +40,7 @@ Alternatively, transfer the APK to the Android TV device and install it through 
 
 - The Android web bundle, signed release APK, and release AAB were built.
 - APK signature, package/version metadata, Leanback category, Android TV banner, and AAB structure were checked.
+- Both release downloads were checked over HTTP.
 - No Android TV device or emulator was available, so the permission dialog, popup window, ad display, and remote-control behavior were not physically exercised.
 - The configured ad script endpoint returned no content (HTTP 403 with Android-browser headers) in build-environment checks; actual ad fill depends on the provider restoring access and was not verified.
 - This build environment has no Base44 app ID or backend URL configured; features requiring that backend were not verified.
