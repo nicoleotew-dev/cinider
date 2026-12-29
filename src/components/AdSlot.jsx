@@ -1,0 +1,1 @@
+export { default, default as AdSlot } from "@/components/ads/AdSlot";

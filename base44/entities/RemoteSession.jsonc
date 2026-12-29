@@ -1,0 +1,34 @@
+{
+  "name": "RemoteSession",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "device_name": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "string"
+    },
+    "seq": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "rls": {
+    "create": {},
+    "read": {},
+    "update": {},
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
