@@ -63,6 +63,7 @@ export default function NativeAdBanner({ className = "", slot = "page-footer", l
             title={`${label} ${index + 1}`}
             srcDoc={nativeDoc}
             loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
             scrolling="no"
             sandbox="allow-scripts allow-forms allow-popups allow-top-navigation-by-user-activation"
             style={{ width: "100%", height: "100px", border: 0, display: "block" }}

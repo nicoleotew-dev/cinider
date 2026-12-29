@@ -70,6 +70,7 @@ export default function AdSlot({ className = "", label = "Advertisement", slot }
           title={label}
           srcDoc={bannerDoc}
           loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
           scrolling="no"
           sandbox="allow-scripts allow-forms allow-popups allow-top-navigation-by-user-activation"
           style={{ width: "468px", maxWidth: "100%", height: "60px", border: 0, display: "block" }}
