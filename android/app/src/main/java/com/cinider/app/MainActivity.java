@@ -1,8 +1,12 @@
 package com.cinider.app;
 
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -11,87 +15,49 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.view.ViewParent;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
-import androidx.webkit.WebViewCompat;
-import androidx.webkit.WebViewFeature;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
-import java.io.ByteArrayInputStream;
-import java.net.IDN;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
+import java.util.ArrayDeque;
 import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
+import java.util.Queue;
 
 public class MainActivity extends BridgeActivity {
     private static final String TAG = "CiniderWebView";
-    private static final String POPUP_GUARD =
-        "(function(){window.open=function(){return null;};window.close=function(){};" +
-        "document.addEventListener('click',function(e){" +
-        "var el=e.target instanceof Element?e.target:null;" +
-        "var a=el&&el.closest('a');" +
-        "if(a&&(a.target==='_blank'||a.rel.toLowerCase().split(' ').indexOf('noopener')>=0))a.target='_self';" +
-        "},true);})();";
-
-    private static final Set<String> APP_RESOURCE_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "api.themoviedb.org",
-        "image.tmdb.org",
-        "fonts.googleapis.com",
-        "fonts.gstatic.com",
-        "ntfy.sh",
-        "iptv-org.github.io",
-        "pipedapi.kavin.rocks",
-        "pipedapi.adminforge.de",
-        "api.piped.private.coffee",
-        "pipedapi.reallyaweso.me",
-        "www.youtube-nocookie.com",
-        "img.youtube.com",
-        "api.qrserver.com",
-        "static.wixstatic.com",
-        "vidzen.fun",
-        "cinesrc.st",
-        "vidy.st",
-        "vidlink.pro",
-        "embedmaster.link",
-        "anigato.lol"
-    )));
-
-    private static final Set<String> PLAYER_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "vidzen.fun",
-        "cinesrc.st",
-        "vidy.st",
-        "vidlink.pro",
-        "embedmaster.link",
-        "anigato.lol"
-    )));
-
-    private static final Set<String> AD_RESOURCE_HOSTS = Collections.singleton("bancadeltempoidea.org");
-
-    private static final Set<String> BLOCKED_AD_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "directyp.org"
-    )));
-
-    private final String nativeToken = UUID.randomUUID().toString();
+    private static final String NAVIGATION_PREFS = "navigation_permissions";
+    private final Queue<PendingPermission> pendingPermissions = new ArrayDeque<>();
+    private final ArrayDeque<WebView> popupWindows = new ArrayDeque<>();
     private String appHost;
     private String appScheme;
     private volatile String lastAppUrl;
-    private volatile String currentPlayerHost;
     private volatile boolean appLoadFailed;
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private AlertDialog networkErrorDialog;
+    private Dialog activePermissionDialog;
+    private SharedPreferences navigationPreferences;
+    private PermissionWebChromeClient permissionWebChromeClient;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,31 +67,34 @@ public class MainActivity extends BridgeActivity {
         Bridge bridge = getBridge();
         appHost = bridge.getHost().toLowerCase(Locale.ROOT);
         appScheme = bridge.getScheme().toLowerCase(Locale.ROOT);
+        navigationPreferences = getSharedPreferences(NAVIGATION_PREFS, MODE_PRIVATE);
 
         WebView webView = bridge.getWebView();
-        WebSettings settings = webView.getSettings();
-        settings.setSupportMultipleWindows(false);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            Set<String> originRules = new HashSet<>();
-            originRules.add(appScheme + "://" + appHost);
-            for (String host : APP_RESOURCE_HOSTS) originRules.add("https://" + host);
-            for (String host : AD_RESOURCE_HOSTS) originRules.add("https://" + host);
-            try {
-                WebViewCompat.addDocumentStartJavaScript(webView, POPUP_GUARD, originRules);
-            } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException exception) {
-                Log.e(TAG, "Document-start popup guard is unavailable; native navigation guard remains active", exception);
-            }
-        }
+        configureWebView(webView);
         webView.addJavascriptInterface(new AndroidBridge(), "Android");
 
         BridgeWebViewClient bridgeClient = bridge.getWebViewClient();
-        bridge.setWebViewClient(new RestrictedWebViewClient(bridge, bridgeClient));
+        bridge.setWebViewClient(new PermissionWebViewClient(bridge, bridgeClient));
+        permissionWebChromeClient = new PermissionWebChromeClient(bridge);
+        webView.setWebChromeClient(permissionWebChromeClient);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (activePermissionDialog != null) {
+                    activePermissionDialog.cancel();
+                    return;
+                }
+                if (!popupWindows.isEmpty()) {
+                    WebView popup = popupWindows.peekLast();
+                    if (popup.canGoBack()) popup.goBack();
+                    else closePopupWindow(popup);
+                    return;
+                }
+                if (webView.canGoBack() && !isAppUrl(Uri.parse(webView.getUrl()))) {
+                    webView.goBack();
+                    return;
+                }
                 webView.evaluateJavascript(
                     "window.dispatchEvent(new CustomEvent('cinider:native-back'))",
                     null
@@ -137,6 +106,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onDestroy() {
+        if (activePermissionDialog != null) activePermissionDialog.dismiss();
+        while (!popupWindows.isEmpty()) closePopupWindow(popupWindows.peekLast());
         dismissNativeNetworkError();
         if (connectivityManager != null && networkCallback != null) {
             try {
@@ -151,6 +122,7 @@ public class MainActivity extends BridgeActivity {
     private boolean isAppUrl(Uri uri) {
         return uri != null
             && appScheme.equalsIgnoreCase(uri.getScheme())
+            && uri.getHost() != null
             && appHost.equalsIgnoreCase(uri.getHost());
     }
 
@@ -158,36 +130,21 @@ public class MainActivity extends BridgeActivity {
         return uri != null && ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()));
     }
 
-    private boolean isBlockedAdHost(String host) {
-        if (host == null) return false;
-        String normalized = host.toLowerCase(Locale.ROOT);
-        for (String blocked : BLOCKED_AD_HOSTS) {
-            if (normalized.equals(blocked) || normalized.endsWith("." + blocked)) return true;
-        }
-        return false;
+    private boolean isSameOrigin(Uri current, Uri target) {
+        if (current == null || target == null || current.getScheme() == null || target.getScheme() == null) return false;
+        if (current.getHost() == null || target.getHost() == null) return false;
+        if (!current.getScheme().equalsIgnoreCase(target.getScheme())) return false;
+        if (!current.getHost().equalsIgnoreCase(target.getHost())) return false;
+        int currentPort = current.getPort() == -1 ? ("https".equalsIgnoreCase(current.getScheme()) ? 443 : 80) : current.getPort();
+        int targetPort = target.getPort() == -1 ? ("https".equalsIgnoreCase(target.getScheme()) ? 443 : 80) : target.getPort();
+        return currentPort == targetPort;
     }
 
-    private boolean isAdResourceHost(String host) {
-        if (host == null) return false;
-        String normalized = host.toLowerCase(Locale.ROOT);
-        for (String adHost : AD_RESOURCE_HOSTS) {
-            if (normalized.equals(adHost) || normalized.endsWith("." + adHost)) return true;
-        }
-        return false;
-    }
-
-    private boolean isAdNavigationHost(String host) {
-        return isBlockedAdHost(host) || isAdResourceHost(host);
-    }
-
-    private boolean isAllowedResourceHost(String host) {
-        if (host == null || isBlockedAdHost(host)) return false;
-        String normalized = host.toLowerCase(Locale.ROOT);
-        return appHost.equals(normalized)
-            || APP_RESOURCE_HOSTS.contains(normalized)
-            || isAdResourceHost(normalized)
-            || normalized.equals(currentPlayerHost)
-            || (currentPlayerHost != null && normalized.endsWith("." + currentPlayerHost));
+    private void configureWebView(WebView webView) {
+        WebSettings settings = webView.getSettings();
+        settings.setSupportMultipleWindows(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
     }
 
     private void dispatchPlayerKey(String key) {
@@ -217,19 +174,6 @@ public class MainActivity extends BridgeActivity {
             webView.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
             webView.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
         });
-    }
-
-    private WebResourceResponse blockedResponse() {
-        return new WebResourceResponse(
-            "text/plain",
-            "UTF-8",
-            new ByteArrayInputStream(new byte[0])
-        );
-    }
-
-    private void logBlocked(Uri uri, String reason) {
-        String host = uri == null ? "(missing)" : String.valueOf(uri.getHost());
-        Log.w(TAG, "Blocked WebView request (" + reason + "), host=" + host);
     }
 
     private void openExternal(Uri uri) {
@@ -304,81 +248,275 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private final class RestrictedWebViewClient extends BridgeWebViewClient {
-        private final BridgeWebViewClient bridgeClient;
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
 
-        RestrictedWebViewClient(Bridge bridge, BridgeWebViewClient bridgeClient) {
+    private void askNavigationPermission(String host, String message, Runnable allow) {
+        if (activePermissionDialog == null && pendingPermissions.isEmpty()
+            && host != null && navigationPreferences.contains(host)) {
+            if (navigationPreferences.getBoolean(host, false)) allow.run();
+            return;
+        }
+        pendingPermissions.add(new PendingPermission(host, message, allow));
+        showNextPermission();
+    }
+
+    private void showNextPermission() {
+        if (activePermissionDialog != null || pendingPermissions.isEmpty() || isFinishing()) return;
+
+        PendingPermission permission;
+        do {
+            permission = pendingPermissions.poll();
+            if (permission == null) return;
+            if (permission.host != null && navigationPreferences.contains(permission.host)) {
+                if (navigationPreferences.getBoolean(permission.host, false)) permission.allow.run();
+                permission = null;
+            }
+        } while (permission == null);
+
+        PendingPermission activePermission = permission;
+        Dialog dialog = new Dialog(this);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(24), dp(22), dp(24), dp(20));
+        GradientDrawable cardBackground = new GradientDrawable();
+        cardBackground.setColor(0xF2181217);
+        cardBackground.setCornerRadius(dp(20));
+        cardBackground.setStroke(dp(1), 0x66FFFFFF);
+        card.setBackground(cardBackground);
+
+        TextView title = new TextView(this);
+        title.setText("Allow navigation?");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(22);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        card.addView(title);
+
+        TextView body = new TextView(this);
+        body.setText(activePermission.message);
+        body.setTextColor(0xFFD8D0D8);
+        body.setTextSize(17);
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        bodyParams.topMargin = dp(12);
+        card.addView(body, bodyParams);
+
+        CheckBox remember = null;
+        if (activePermission.host != null) {
+            remember = new CheckBox(this);
+            remember.setText("Remember for " + activePermission.host);
+            remember.setTextColor(Color.WHITE);
+            remember.setTextSize(15);
+            LinearLayout.LayoutParams rememberParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            rememberParams.topMargin = dp(8);
+            card.addView(remember, rememberParams);
+        }
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        buttonsParams.topMargin = dp(18);
+
+        Button allowButton = new Button(this);
+        allowButton.setText("Allow");
+        stylePermissionButton(allowButton, 0xFFE4484F);
+        Button denyButton = new Button(this);
+        denyButton.setText("Deny");
+        stylePermissionButton(denyButton, 0xFF393139);
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            dp(50)
+        );
+        buttons.addView(allowButton, buttonParams);
+        LinearLayout.LayoutParams denyParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            dp(50)
+        );
+        denyParams.leftMargin = dp(10);
+        buttons.addView(denyButton, denyParams);
+        card.addView(buttons, buttonsParams);
+        dialog.setContentView(card);
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(false);
+
+        CheckBox rememberChoice = remember;
+        allowButton.setOnClickListener(view -> resolvePermission(dialog, activePermission, rememberChoice, true));
+        denyButton.setOnClickListener(view -> resolvePermission(dialog, activePermission, rememberChoice, false));
+        dialog.setOnCancelListener(ignored -> resolvePermission(dialog, activePermission, rememberChoice, false));
+        dialog.setOnKeyListener((ignored, keyCode, event) -> {
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                dialog.cancel();
+                return true;
+            }
+            return false;
+        });
+
+        activePermissionDialog = dialog;
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.dimAmount = 0.72f;
+            window.setAttributes(attributes);
+            window.setLayout(Math.min(dp(540), getResources().getDisplayMetrics().widthPixels - dp(40)), WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        allowButton.requestFocus();
+    }
+
+    private void stylePermissionButton(Button button, int color) {
+        button.setAllCaps(false);
+        button.setTextColor(Color.WHITE);
+        button.setTextSize(16);
+        button.setFocusable(true);
+        button.setFocusableInTouchMode(true);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(14));
+        button.setBackground(background);
+        button.setOnFocusChangeListener((view, focused) -> {
+            view.setScaleX(focused ? 1.04f : 1f);
+            view.setScaleY(focused ? 1.04f : 1f);
+            view.setElevation(focused ? dp(6) : 0);
+        });
+    }
+
+    private void resolvePermission(Dialog dialog, PendingPermission permission, CheckBox remember, boolean allowed) {
+        if (activePermissionDialog != dialog) return;
+        if (remember != null && remember.isChecked() && permission.host != null) {
+            navigationPreferences.edit().putBoolean(permission.host, allowed).apply();
+        }
+        activePermissionDialog = null;
+        dialog.setOnCancelListener(null);
+        dialog.dismiss();
+        try {
+            if (allowed) permission.allow.run();
+        } finally {
+            showNextPermission();
+        }
+    }
+
+    private void openPopup(WebView source, android.os.Message resultMessage) {
+        if (resultMessage == null || !(resultMessage.obj instanceof WebView.WebViewTransport)) return;
+        WebView popup = new WebView(this);
+        configureWebView(popup);
+        Bridge bridge = getBridge();
+        popup.setWebViewClient(new PermissionWebViewClient(bridge, bridge.getWebViewClient(), false));
+        popup.setWebChromeClient(permissionWebChromeClient);
+        ViewParent parent = source.getParent();
+        if (!(parent instanceof ViewGroup)) {
+            popup.destroy();
+            return;
+        }
+        ((ViewGroup) parent).addView(
+            popup,
+            new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        );
+        popupWindows.addLast(popup);
+        WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMessage.obj;
+        transport.setWebView(popup);
+        resultMessage.sendToTarget();
+    }
+
+    private void closePopupWindow(WebView popup) {
+        if (popup == null) return;
+        popupWindows.remove(popup);
+        if (popup.getParent() instanceof ViewGroup) {
+            ((ViewGroup) popup.getParent()).removeView(popup);
+        }
+        popup.stopLoading();
+        popup.destroy();
+    }
+
+    private static final class PendingPermission {
+        final String host;
+        final String message;
+        final Runnable allow;
+
+        PendingPermission(String host, String message, Runnable allow) {
+            this.host = host;
+            this.message = message;
+            this.allow = allow;
+        }
+    }
+
+    private final class PermissionWebViewClient extends BridgeWebViewClient {
+        private final BridgeWebViewClient bridgeClient;
+        private final boolean notifyBridge;
+
+        PermissionWebViewClient(Bridge bridge, BridgeWebViewClient bridgeClient) {
+            this(bridge, bridgeClient, true);
+        }
+
+        PermissionWebViewClient(Bridge bridge, BridgeWebViewClient bridgeClient, boolean notifyBridge) {
             super(bridge);
             this.bridgeClient = bridgeClient;
+            this.notifyBridge = notifyBridge;
         }
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            Uri uri = request.getUrl();
-            if (!isHttpUrl(uri) || !isAllowedResourceHost(uri.getHost())) {
-                logBlocked(uri, isBlockedAdHost(uri.getHost()) ? "advertising host" : "host not allowlisted");
-                return blockedResponse();
-            }
             return bridgeClient.shouldInterceptRequest(view, request);
         }
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            Uri uri = request.getUrl();
-            if (!isHttpUrl(uri)) {
-                logBlocked(uri, "unsupported scheme");
-                return true;
-            }
-            if (isAdNavigationHost(uri.getHost())) {
-                logBlocked(uri, "advertising navigation");
-                if (request.hasGesture()) openExternal(uri);
-                return true;
-            }
-            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
-            if (PLAYER_HOSTS.contains(host) && !host.equals(currentPlayerHost)) {
-                logBlocked(uri, "navigation left the selected player host");
-                return true;
-            }
-            if (isAppUrl(uri)) {
-                return bridgeClient.shouldOverrideUrlLoading(view, request);
-            }
-            if (isAllowedResourceHost(uri.getHost()) && !request.isForMainFrame()) {
-                return false;
+            return requestNavigation(view, request.getUrl(), request.isForMainFrame(), request.hasGesture());
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            return requestNavigation(view, Uri.parse(url), true, false);
+        }
+
+        private boolean requestNavigation(WebView view, Uri uri, boolean mainFrame, boolean hasGesture) {
+            if (!mainFrame && isHttpUrl(uri)) return false;
+            Uri current = Uri.parse(view.getUrl() == null ? "" : view.getUrl());
+            if (mainFrame && isHttpUrl(uri) && isSameOrigin(current, uri)) {
+                return bridgeClient.shouldOverrideUrlLoading(view, uri.toString());
             }
 
-            logBlocked(uri, "navigation host not allowlisted");
-            if (request.hasGesture() && isHttpUrl(uri)) {
-                openExternal(uri);
-            }
+            String host = uri.getHost() == null ? null : uri.getHost().toLowerCase(Locale.ROOT);
+            String displayHost = host == null ? String.valueOf(uri.getScheme()) : host;
+            String message = isHttpUrl(uri)
+                ? (hasGesture ? "Cinider wants to open: " : "This page is redirecting to: ") + displayHost
+                : "This page wants to open: " + displayHost;
+            askNavigationPermission(host, message, () -> {
+                if (isHttpUrl(uri)) view.loadUrl(uri.toString());
+                else openExternal(uri);
+            });
             return true;
         }
 
         @Override
         public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
             Uri uri = Uri.parse(url);
-            if (!isAppUrl(uri)) {
-                logBlocked(uri, "top-level page start");
-                view.stopLoading();
-                return;
-            }
             if (isAppUrl(uri)) {
                 lastAppUrl = url;
                 appLoadFailed = false;
             }
-            bridgeClient.onPageStarted(view, url, favicon);
-            view.evaluateJavascript(POPUP_GUARD, null);
+            if (notifyBridge) bridgeClient.onPageStarted(view, url, favicon);
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
-            bridgeClient.onPageFinished(view, url);
+            if (notifyBridge) bridgeClient.onPageFinished(view, url);
             Uri uri = Uri.parse(url);
             if (isAppUrl(uri)) {
                 appLoadFailed = false;
-                view.evaluateJavascript("window.__ciniderNativeToken='" + nativeToken + "';", null);
                 dismissNativeNetworkError();
             }
-            view.evaluateJavascript(POPUP_GUARD, null);
         }
 
         @Override
@@ -388,9 +526,7 @@ public class MainActivity extends BridgeActivity {
                 appLoadFailed = true;
                 showNativeNetworkError();
             }
-            if (isAppUrl(uri) || isAllowedResourceHost(uri.getHost())) {
-                bridgeClient.onReceivedError(view, request, error);
-            }
+            if (notifyBridge) bridgeClient.onReceivedError(view, request, error);
         }
 
         @Override
@@ -400,19 +536,35 @@ public class MainActivity extends BridgeActivity {
                 appLoadFailed = true;
                 showNativeNetworkError();
             }
-            if (isAppUrl(uri) || isAllowedResourceHost(uri.getHost())) {
-                bridgeClient.onReceivedHttpError(view, request, errorResponse);
-            }
+            if (notifyBridge) bridgeClient.onReceivedHttpError(view, request, errorResponse);
         }
 
         @Override
         public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
-            return bridgeClient.onRenderProcessGone(view, detail);
+            return notifyBridge && bridgeClient.onRenderProcessGone(view, detail);
         }
 
         @Override
         public void onPageCommitVisible(WebView view, String url) {
-            bridgeClient.onPageCommitVisible(view, url);
+            if (notifyBridge) bridgeClient.onPageCommitVisible(view, url);
+        }
+    }
+
+    private final class PermissionWebChromeClient extends BridgeWebChromeClient {
+        PermissionWebChromeClient(Bridge bridge) {
+            super(bridge);
+        }
+
+        @Override
+        public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+            askNavigationPermission(null, "This page wants to open a popup.", () -> openPopup(view, resultMsg));
+            return true;
+        }
+
+        @Override
+        public void onCloseWindow(WebView window) {
+            closePopupWindow(window);
+            super.onCloseWindow(window);
         }
     }
 
@@ -423,27 +575,6 @@ public class MainActivity extends BridgeActivity {
                 finishAffinity();
                 System.exit(0);
             });
-        }
-
-        @JavascriptInterface
-        public void setPlayerHost(String requestedHost, String token) {
-            if (!nativeToken.equals(token) || requestedHost == null || requestedHost.length() > 253) return;
-            try {
-                String normalized = IDN.toASCII(requestedHost.trim()).toLowerCase(Locale.ROOT);
-                if (normalized.isEmpty()
-                    || normalized.contains(":")
-                    || normalized.contains("/")
-                    || normalized.equals(appHost)
-                    || isBlockedAdHost(normalized)) return;
-                currentPlayerHost = normalized;
-            } catch (IllegalArgumentException exception) {
-                Log.w(TAG, "Rejected invalid player host");
-            }
-        }
-
-        @JavascriptInterface
-        public void clearPlayerHost(String token) {
-            if (nativeToken.equals(token)) currentPlayerHost = null;
         }
 
         @JavascriptInterface

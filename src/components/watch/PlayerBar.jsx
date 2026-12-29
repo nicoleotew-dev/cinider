@@ -1,4 +1,4 @@
-import { Lock, LockOpen, Maximize, Minimize, Server, SkipBack, SkipForward, X, EyeOff, List } from "lucide-react";
+import { Maximize, Minimize, Server, SkipBack, SkipForward, X, EyeOff, List } from "lucide-react";
 
 const BarButton = ({ onClick, label, active, initialFocus, children }) => (
   <button
@@ -20,7 +20,7 @@ const BarButton = ({ onClick, label, active, initialFocus, children }) => (
 export default function PlayerBar({
   badge, title, previousLabel, onPrevious, showPrevious = false, nextLabel, onNext,
   onFullscreen, isFullscreen,
-  onServers, showNext = true, onEpisodes, showEpisodes = false, onSandbox, sandboxOn, onHide, onClose,
+  onServers, showNext = true, onEpisodes, showEpisodes = false, onHide, onClose,
 }) {
   return (
     <div data-player-controls="true" className="flex items-center gap-2 overflow-x-auto bg-transparent px-2 py-2 scrollbar-hide">
@@ -55,10 +55,6 @@ export default function PlayerBar({
 
         <BarButton onClick={onServers} label="Servers">
           <Server /> Servers
-        </BarButton>
-
-        <BarButton onClick={onSandbox} label={sandboxOn ? "Sandbox is on" : "Sandbox is off"} active={sandboxOn}>
-          {sandboxOn ? <Lock /> : <LockOpen />} Sandbox
         </BarButton>
 
         <BarButton onClick={onHide} label="Hide menu" initialFocus={!showNext}>

@@ -48,24 +48,6 @@ export function getPlayerSourceOptions() {
   return options;
 }
 
-/** Player sandbox — when on, every server plays inside a sandbox that blocks pop-ups and redirects. Off by default; the shield in the player turns it on. */
-export function isRedirectBlockOn() {
-  try { const v = localStorage.getItem("cinider:tv:blockRedirects"); return v ? JSON.parse(v) === true : false; } catch { return false; }
-}
-
-/** Turn the sandbox on or off (settings + player shield). Returns the saved value. */
-export function setRedirectBlock(on) {
-  const value = on === true;
-  try { localStorage.setItem("cinider:tv:blockRedirects", JSON.stringify(value)); } catch { /* storage unavailable */ }
-  window.dispatchEvent(new CustomEvent(PLAYER_SERVER_EVENT));
-  return value;
-}
-
-/** True when the player should run inside the sandbox that blocks pop-ups and redirects. */
-export function isSandboxed() {
-  return isRedirectBlockOn();
-}
-
 export function loadServerOverrides() {
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);

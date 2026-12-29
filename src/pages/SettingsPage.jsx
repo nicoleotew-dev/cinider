@@ -11,7 +11,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { THEMES, getMuted, getTheme, getVolume, openTvRemote, setMuted, setTheme, setVolume } from "@/lib/tvRemote";
 import {
   DEFAULT_PLAYER_SOURCE, PLAYER_SOURCE_OPTIONS,
-  isRedirectBlockOn, setRedirectBlock, loadServerOverrides, saveServerOverride,
+  loadServerOverrides, saveServerOverride,
 } from "@/lib/playerServers";
 import { openProfilePicker } from "@/components/ProfileGate";
 import { clearActivity } from "@/lib/activity";
@@ -58,15 +58,9 @@ export default function SettingsPage() {
   const [volume, setVolumeState] = useState(getVolume);
   const [muted, setMutedState] = useState(getMuted);
   const [source, setSource] = useState(readSource);
-  const [protect, setProtect] = useState(isRedirectBlockOn);
   const [customUrl, setCustomUrl] = useState(() => loadServerOverrides().custom || "");
   const [doc, setDoc] = useState(null);
   const t = useT();
-
-  const toggleProtection = (on) => {
-    setProtect(setRedirectBlock(on));
-    toast.success(on ? "Sandbox on — pop-ups blocked" : "Sandbox off — pop-ups allowed");
-  };
 
   const saveCustomServer = () => {
     const url = customUrl.trim();
@@ -277,7 +271,7 @@ export default function SettingsPage() {
           </Section>
 
           <Section icon={Info} title="About and support">
-            <SettingRow label="App Version" type="info" value="1.0.5" />
+            <SettingRow label="App Version" type="info" value="1.0.6" />
             <SettingRow label="Check for Updates" type="action" action={() => toast.success("Cinider is up to date")} actionLabel="Check" />
             <SettingRow label="What's New" hint="Your Cinema stats and awards." type="action" action={() => toast("New: Your Cinema and a redesigned player.")} actionLabel="View" />
             <SettingRow label="Help Center" type="link" action="mailto:support@cinider.app?subject=Cinider%20help" actionLabel="Open" />
@@ -325,12 +319,6 @@ export default function SettingsPage() {
           </Section>
 
           <Section icon={Server} title="Player servers">
-            <SettingRow
-              label="Player sandbox"
-              hint="Blocks pop-ups and redirects inside the player."
-              value={protect}
-              onChange={toggleProtection}
-            />
             <div className="pt-4">
               <p className="text-[15px] font-bold text-foreground">{t("Add a new server")}</p>
               <p className="mb-3 mt-0.5 text-[12.5px] text-muted-foreground">

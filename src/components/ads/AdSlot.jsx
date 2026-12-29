@@ -71,7 +71,7 @@ export default function AdSlot({ className = "", label = "Advertisement", slot }
           srcDoc={bannerDoc}
           loading="lazy"
           scrolling="no"
-          sandbox="allow-scripts allow-forms allow-top-navigation-by-user-activation"
+          sandbox="allow-scripts allow-forms allow-popups allow-top-navigation-by-user-activation"
           style={{ width: "468px", maxWidth: "100%", height: "60px", border: 0, display: "block" }}
         />
       ) : (

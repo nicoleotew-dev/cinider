@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronUp } from "lucide-react";
@@ -10,7 +10,7 @@ import EpisodesPanel from "@/components/watch/EpisodesPanel";
 import { tmdb, img } from "@/lib/tmdb";
 import {
   ANIME_SOURCE, PLAYER_SOURCE_OPTIONS, DEFAULT_PLAYER_SOURCE, getEmbedUrl, getPlayerSourceOptions,
-  isAnimeTitle, isRedirectBlockOn, setRedirectBlock,
+  isAnimeTitle,
 } from "@/lib/playerServers";
 import { applyVolume } from "@/lib/tvRemote";
 import { getHistory, recordHistory, getResume } from "@/lib/history";
@@ -38,14 +38,12 @@ export default function WatchPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [showEpisodes, setShowEpisodes] = useState(false);
   const [barOpen, setBarOpen] = useState(true);
-  const [protectedMode, setProtectedMode] = useState(isRedirectBlockOn);
   const [serverMenu, setServerMenu] = useState(false);
   const [serverOptions, setServerOptions] = useState(getPlayerSourceOptions);
   const [muted, setMuted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [watchedEpisodes, setWatchedEpisodes] = useState([]);
-  const [trustedEmbed, setTrustedEmbed] = useState("");
   const shellRef = useRef(null);
 
   useEffect(() => {
@@ -183,32 +181,6 @@ export default function WatchPage() {
     return `${baseEmbed}${baseEmbed.includes("?") ? "&" : "?"}mute=1`;
   }, [baseEmbed, muted]);
 
-  useLayoutEffect(() => {
-    if (!embedUrl) {
-      setTrustedEmbed("");
-      return undefined;
-    }
-
-    const bridge = typeof window !== "undefined" ? window.Android : null;
-    const token = typeof window !== "undefined" ? window.__ciniderNativeToken : null;
-    if (!bridge?.setPlayerHost || !token) {
-      setTrustedEmbed(bridge?.setPlayerHost ? "" : embedUrl);
-      return undefined;
-    }
-
-    let host;
-    try {
-      host = new URL(embedUrl).hostname;
-    } catch {
-      setTrustedEmbed("");
-      return undefined;
-    }
-
-    bridge.setPlayerHost(host, token);
-    setTrustedEmbed(embedUrl);
-    return () => bridge.clearPlayerHost?.(token);
-  }, [embedUrl]);
-
   // The loader runs until the embed answers — no failure message.
   useEffect(() => {
     if (embedUrl) setLoading(true);
@@ -273,11 +245,6 @@ export default function WatchPage() {
     else setReloadKey((value) => value + 1);
   };
 
-  const toggleProtection = () => {
-    setProtectedMode(setRedirectBlock(!protectedMode));
-    setReloadKey((value) => value + 1);
-  };
-
   const pickEpisode = (number) => {
     setEpisode(number);
     setShowEpisodes(false);
@@ -322,13 +289,12 @@ export default function WatchPage() {
           className="bb-watch-stage relative min-h-0 w-full flex-1 bg-black"
           onClick={() => !barOpen && setBarOpen(true)}
         >
-          {embedUrl && trustedEmbed === embedUrl && (
+          {embedUrl && (
             <iframe
-              key={`${source}-${reloadKey}-${season}-${episode}-${protectedMode}-${muted}`}
+              key={`${source}-${reloadKey}-${season}-${episode}-${muted}`}
               src={embedUrl}
               title={title}
               className="absolute inset-0 h-full w-full"
-              sandbox={protectedMode ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
               allowFullScreen
               referrerPolicy="origin"
@@ -370,8 +336,6 @@ export default function WatchPage() {
             showNext={isSeries}
             showEpisodes={isSeries}
             onEpisodes={() => setShowEpisodes(true)}
-            onSandbox={toggleProtection}
-            sandboxOn={protectedMode}
             onHide={() => {
               setBarOpen(false);
               requestAnimationFrame(() => {

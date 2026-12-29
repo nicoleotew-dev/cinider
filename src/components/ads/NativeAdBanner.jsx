@@ -64,7 +64,7 @@ export default function NativeAdBanner({ className = "", slot = "page-footer", l
             srcDoc={nativeDoc}
             loading="lazy"
             scrolling="no"
-            sandbox="allow-scripts allow-forms allow-top-navigation-by-user-activation"
+            sandbox="allow-scripts allow-forms allow-popups allow-top-navigation-by-user-activation"
             style={{ width: "100%", height: "100px", border: 0, display: "block" }}
           />
         ) : (
