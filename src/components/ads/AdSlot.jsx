@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { isKidsMode } from "@/lib/profiles";
 import { AD_SLOTS_EVENT, isAdSlotOn } from "@/lib/adSlots";
 
@@ -15,7 +16,7 @@ const bannerDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${BAS
   height: 60,
   width: 468,
   params: {},
-})}<\/script><script async data-cfasync="false" src="${BANNER_SRC}"><\/script></body></html>`;
+})}</script><script async data-cfasync="false" src="${BANNER_SRC}"></script></body></html>`;
 
 /**
  * One banner ad slot. Each slot renders in its own frame so that many
@@ -56,7 +57,7 @@ export default function AdSlot({ className = "", label = "Advertisement", slot }
   }, [visible]);
 
   // Kids profiles stay completely ad-free.
-  if (kids || !enabled) return null;
+  if (Capacitor.isNativePlatform() || kids || !enabled) return null;
 
   return (
     <div

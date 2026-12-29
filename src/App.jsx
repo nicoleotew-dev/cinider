@@ -8,6 +8,7 @@ import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persist
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { AuthProvider } from "@/lib/AuthContext";
+import { useTvCommands } from "@/hooks/useTvCommands";
 
 import OfflineBanner from "@/components/OfflineBanner";
 import AppSplashScreen from "@/components/AppSplashScreen";
@@ -56,6 +57,11 @@ const persister = createSyncStoragePersister({
   throttleTime: 1000,
 });
 
+const TvCommandRouter = () => {
+  useTvCommands();
+  return null;
+};
+
 // Persist/restore in the background so queries are never gated on cache restore
 // (a stuck restore would leave every list empty).
 if (typeof window !== "undefined") {
@@ -85,6 +91,7 @@ const App = () => {
           <Toaster />
           <Sonner />
           <Router basename={isNative ? undefined : import.meta.env.BASE_URL}>
+            <TvCommandRouter />
             <ProfileGate />
             <RouteErrorBoundary>
               <Routes>

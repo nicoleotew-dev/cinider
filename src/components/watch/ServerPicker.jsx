@@ -48,13 +48,26 @@ export default function ServerPicker({ options, active, urlFor, onPick, onClose 
     };
   }, [options, urlFor]);
 
+  useEffect(() => {
+    const activeButton = document.querySelector("[data-watch-active-server]");
+    activeButton?.focus({ preventScroll: true });
+    activeButton?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm" onClick={onClose} role="presentation">
+    <div
+      data-tv-open="true"
+      data-watch-overlay="true"
+      className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+      role="presentation"
+    >
       <aside
         className="absolute inset-y-2 right-2 flex w-[340px] max-w-[88vw] flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0d0a0c]/95 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-label="Servers"
+        aria-modal="true"
       >
         <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5">
           <p className="text-[15px] font-black uppercase tracking-[0.14em] text-white/60">Servers</p>
@@ -74,6 +87,7 @@ export default function ServerPicker({ options, active, urlFor, onPick, onClose 
             return (
               <button
                 key={option.id}
+                data-watch-active-server={isActive ? "true" : undefined}
                 onClick={() => onPick(option.id)}
                 className={`flex w-full items-center gap-3 px-3 py-3 text-left outline-none transition ${
                   isActive ? "bg-white/15" : "hover:bg-white/[0.06]"

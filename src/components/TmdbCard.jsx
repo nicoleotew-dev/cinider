@@ -12,8 +12,7 @@ const TmdbCard = ({ item, type, width, fill, rank }) => {
   const rating = item.vote_average ? Number(item.vote_average).toFixed(1) : null;
   const overview = (item.overview || "").trim();
 
-  // Five posters across from tablet up, with a ceiling so large screens stay tidy.
-  const sizingClass = fill ? "w-full" : "w-[118px] sm:w-[132px] md:w-[calc(20%-9.6px)] md:max-w-[200px]";
+  const sizingClass = fill ? "w-full" : "w-[104px] sm:w-[116px] md:w-[128px] lg:w-[136px]";
   const inlineStyle = !fill && width ? { width, minWidth: width } : undefined;
 
   return (
@@ -22,6 +21,7 @@ const TmdbCard = ({ item, type, width, fill, rank }) => {
       title={title}
       className={`group relative flex flex-shrink-0 snap-start flex-col gap-1.5 outline-none transition-transform duration-300 hover:z-30 focus-visible:z-30 focus-visible:scale-[1.06] focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-background md:hover:scale-[1.1] ${sizingClass}`}
       style={inlineStyle}
+      onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
     >
       <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-card ring-1 ring-white/5 transition duration-300 group-hover:shadow-[0_18px_44px_rgba(0,0,0,0.6)] group-hover:ring-primary/70">
         <img

@@ -48,6 +48,8 @@ const Row = ({ item, collapsed, count, activeSection, setActiveSection }) => {
       to={item.to}
       title={item.label}
       aria-label={item.label}
+      data-tv-section={section || undefined}
+      data-tv-active={activeSection === section ? "true" : undefined}
       onClick={() => {
         if (section) {
           setTvSection(section);
@@ -161,10 +163,6 @@ const SideRail = () => {
     return () => window.removeEventListener(TV_SECTION_EVENT, syncSection);
   }, []);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [location.pathname]);
-
   const listGroup = {
     title: t("Your lists"),
     items: [
@@ -230,6 +228,7 @@ const SideRail = () => {
         <button
           onClick={() => setCollapsed((value) => !value)}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          data-no-focus
           className={`grid h-10 w-10 place-items-center rounded-xl bg-foreground/[0.07] text-foreground/70 outline-none transition hover:bg-foreground/15 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary ${
             collapsed ? "" : "ml-auto"
           }`}

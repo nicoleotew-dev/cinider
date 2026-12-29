@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { isKidsMode } from "@/lib/profiles";
 import { AD_SLOTS_EVENT, isAdSlotOn } from "@/lib/adSlots";
 
@@ -9,7 +10,7 @@ const NATIVE_SRC = `https://bancadeltempoidea.org/21/${NATIVE_KEY}`;
 const BASE_CSS =
   "html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center}iframe,img{max-width:100%}";
 
-const nativeDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body><script async fetchpriority="high" data-cfasync="false" src="${NATIVE_SRC}"><\/script><div id="container-${NATIVE_KEY}"></div></body></html>`;
+const nativeDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body><script async fetchpriority="high" data-cfasync="false" src="${NATIVE_SRC}"></script><div id="container-${NATIVE_KEY}"></div></body></html>`;
 
 /**
  * Second banner placement. Loads only when it nears the viewport, and stays
@@ -47,7 +48,7 @@ export default function NativeAdBanner({ className = "", slot = "home-bottom", l
     return () => io.disconnect();
   }, [visible]);
 
-  if (kids || !enabled) return null;
+  if (Capacitor.isNativePlatform() || kids || !enabled) return null;
 
   return (
     <div

@@ -30,9 +30,11 @@ export function moveFocus(direction) {
   if (!list.length) return;
   const current = document.activeElement;
   if (!current || !list.includes(current)) {
-    const first = list.find((el) => el.closest("aside")) || list[0];
+    const first = list.find((el) => el.getAttribute("data-tv-active") === "true")
+      || list.find((el) => el.matches('[data-tv-initial-focus="true"]'))
+      || list[0];
     first.focus();
-    list[0].scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+    first.scrollIntoView({ block: "nearest", inline: "nearest" });
     return;
   }
   const from = current.getBoundingClientRect();
@@ -75,7 +77,7 @@ export function moveFocus(direction) {
   }
   if (best) {
     best.focus({ preventScroll: true });
-    best.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    best.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 }
 

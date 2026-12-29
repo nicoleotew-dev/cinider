@@ -1,10 +1,11 @@
 import { Lock, LockOpen, Maximize, Minimize, Server, SkipForward, X, EyeOff, List } from "lucide-react";
 
-const BarButton = ({ onClick, label, active, children }) => (
+const BarButton = ({ onClick, label, active, initialFocus, children }) => (
   <button
     onClick={onClick}
     aria-label={label}
     title={label}
+    data-tv-initial-focus={initialFocus ? "true" : undefined}
     className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 text-[14.5px] font-bold outline-none transition focus-visible:ring-2 focus-visible:ring-primary [&_svg]:h-[21px] [&_svg]:w-[21px] ${
       active
         ? "bg-white text-black hover:bg-white/85"
@@ -22,7 +23,7 @@ export default function PlayerBar({
   onServers, showNext = true, onEpisodes, showEpisodes = false, onSandbox, sandboxOn, onHide, onClose,
 }) {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto bg-transparent px-2 py-2 scrollbar-hide">
+    <div data-player-controls="true" className="flex items-center gap-2 overflow-x-auto bg-transparent px-2 py-2 scrollbar-hide">
       <span className="shrink-0 rounded bg-white/10 px-2.5 py-1 text-[11.5px] font-black tracking-wide text-white">
         {badge}
       </span>
@@ -30,7 +31,7 @@ export default function PlayerBar({
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {showNext && (
-          <BarButton onClick={onNext} label={nextLabel}>
+          <BarButton onClick={onNext} label={nextLabel} initialFocus>
             <SkipForward /> {nextLabel}
           </BarButton>
         )}
@@ -54,7 +55,7 @@ export default function PlayerBar({
           {sandboxOn ? <Lock /> : <LockOpen />} Sandbox
         </BarButton>
 
-        <BarButton onClick={onHide} label="Hide menu">
+        <BarButton onClick={onHide} label="Hide menu" initialFocus={!showNext}>
           <EyeOff /> <span className="hidden sm:inline">Hide</span>
         </BarButton>
 

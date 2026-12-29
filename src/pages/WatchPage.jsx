@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronUp } from "lucide-react";
@@ -44,6 +44,7 @@ export default function WatchPage() {
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [watchedEpisodes, setWatchedEpisodes] = useState([]);
+  const [trustedEmbed, setTrustedEmbed] = useState("");
   const shellRef = useRef(null);
 
   useEffect(() => {
@@ -181,6 +182,32 @@ export default function WatchPage() {
     return `${baseEmbed}${baseEmbed.includes("?") ? "&" : "?"}mute=1`;
   }, [baseEmbed, muted]);
 
+  useLayoutEffect(() => {
+    if (!embedUrl) {
+      setTrustedEmbed("");
+      return undefined;
+    }
+
+    const bridge = typeof window !== "undefined" ? window.Android : null;
+    const token = typeof window !== "undefined" ? window.__ciniderNativeToken : null;
+    if (!bridge?.setPlayerHost || !token) {
+      setTrustedEmbed(bridge?.setPlayerHost ? "" : embedUrl);
+      return undefined;
+    }
+
+    let host;
+    try {
+      host = new URL(embedUrl).hostname;
+    } catch {
+      setTrustedEmbed("");
+      return undefined;
+    }
+
+    bridge.setPlayerHost(host, token);
+    setTrustedEmbed(embedUrl);
+    return () => bridge.clearPlayerHost?.(token);
+  }, [embedUrl]);
+
   // The loader runs until the embed answers — no failure message.
   useEffect(() => {
     if (embedUrl) setLoading(true);
@@ -205,6 +232,16 @@ export default function WatchPage() {
   const nextSeason = seasons.find((s) => s.season_number === season + 1);
 
   const close = () => navigate(detailPath);
+
+  const closeEpisodes = useCallback(() => {
+    setShowEpisodes(false);
+    requestAnimationFrame(() => document.querySelector('button[aria-label="Episodes"]')?.focus());
+  }, []);
+
+  const closeServers = useCallback(() => {
+    setServerMenu(false);
+    requestAnimationFrame(() => document.querySelector('button[aria-label="Servers"]')?.focus());
+  }, []);
 
   const changeServer = (nextId) => {
     setSource(nextId);
@@ -237,15 +274,21 @@ export default function WatchPage() {
   };
 
   useEffect(() => {
-    const onKey = (event) => {
-      if (event.key !== "Escape") return;
-      if (serverMenu) setServerMenu(false);
-      else if (showEpisodes) setShowEpisodes(false);
-      else close();
+    const closeTopOverlay = () => {
+      if (serverMenu) closeServers();
+      else if (showEpisodes) closeEpisodes();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [serverMenu, showEpisodes]);
+    window.addEventListener("cinider:close-top-overlay", closeTopOverlay);
+    return () => window.removeEventListener("cinider:close-top-overlay", closeTopOverlay);
+  }, [closeEpisodes, closeServers, serverMenu, showEpisodes]);
+
+  useEffect(() => {
+    if (!barOpen) return undefined;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector('[data-tv-initial-focus="true"]')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [barOpen, mediaType]);
 
   return (
     <div className="fixed inset-0 z-[90] flex flex-col bg-black">
@@ -263,7 +306,7 @@ export default function WatchPage() {
           className="bb-watch-stage relative min-h-0 w-full flex-1 bg-black"
           onClick={() => !barOpen && setBarOpen(true)}
         >
-          {embedUrl && (
+          {embedUrl && trustedEmbed === embedUrl && (
             <iframe
               key={`${source}-${reloadKey}-${season}-${episode}-${protectedMode}-${muted}`}
               src={embedUrl}
@@ -273,6 +316,7 @@ export default function WatchPage() {
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
               allowFullScreen
               referrerPolicy="origin"
+              tabIndex={0}
               onLoad={() => setLoading(false)}
             />
           )}
@@ -287,6 +331,7 @@ export default function WatchPage() {
               onClick={() => setBarOpen(true)}
               aria-label="Show controls"
               title="Show controls"
+              data-tv-initial-focus="true"
               className="grid h-9 w-32 place-items-center rounded-t-lg bg-transparent text-white/60 outline-none transition hover:text-white focus-visible:text-white"
             >
               <ChevronUp className="h-6 w-6" />
@@ -308,7 +353,14 @@ export default function WatchPage() {
             onEpisodes={() => setShowEpisodes(true)}
             onSandbox={toggleProtection}
             sandboxOn={protectedMode}
-            onHide={() => setBarOpen(false)}
+            onHide={() => {
+              setBarOpen(false);
+              requestAnimationFrame(() => {
+                const player = document.querySelector(".bb-watch-stage iframe");
+                player?.focus();
+                player?.contentWindow?.focus();
+              });
+            }}
             onClose={close}
           />
         )}
@@ -325,7 +377,7 @@ export default function WatchPage() {
               setEpisode(1);
             }}
             onEpisode={pickEpisode}
-            onClose={() => setShowEpisodes(false)}
+            onClose={closeEpisodes}
           />
         )}
 
@@ -339,7 +391,7 @@ export default function WatchPage() {
               changeServer(nextId);
               setServerMenu(false);
             }}
-            onClose={() => setServerMenu(false)}
+            onClose={closeServers}
           />
         )}
       </div>

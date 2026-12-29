@@ -131,6 +131,7 @@ const TVDetailPage = () => {
               <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <Link
                   to={`/watch/tv/${data.id}/${resumeSeason}/${resumeEpisode}`}
+                  data-tv-initial-focus="true"
                   className="dulo-pill bg-white px-7 text-black shadow-xl hover:bg-white/85"
                 >
                   <Play className="w-4 h-4 fill-current" /> {resume ? "Resume" : "Play"} S{resumeSeason} E{resumeEpisode}
@@ -187,7 +188,8 @@ const TVDetailPage = () => {
                           <Link
                             to={`/watch/tv/${data.id}/${activeSeason}/${ep.episode_number}`}
                             onClick={() => setCurrentEp(ep.episode_number)}
-                            className={`relative block aspect-video rounded-xl overflow-hidden bg-card ${isPlaying ? "neon-playing" : "border border-white/10"}`}
+                            onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
+                            className={`relative block aspect-video rounded-xl overflow-hidden bg-card outline-none focus-visible:ring-4 focus-visible:ring-primary ${isPlaying ? "neon-playing" : "border border-white/10"}`}
                           >
                             {ep.still_path && (
                               <img src={img(ep.still_path, "w300")} alt={ep.name} className={`w-full h-full object-cover ${isPlaying ? "opacity-70" : ""}`} loading="lazy" />

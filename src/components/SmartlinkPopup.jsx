@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { Sparkles } from "lucide-react";
 import { isKidsMode } from "@/lib/profiles";
 
@@ -60,13 +61,13 @@ export default function SmartlinkPopup() {
   const [variation, setVariation] = useState(VARIATIONS[0]);
 
   useEffect(() => {
-    if (isKidsMode() || seenThisSession() || Date.now() < readNextAt()) return undefined;
+    if (Capacitor.isNativePlatform() || isKidsMode() || seenThisSession() || Date.now() < readNextAt()) return undefined;
     setVariation(VARIATIONS[Math.floor(Math.random() * VARIATIONS.length)]);
     const timer = setTimeout(() => setOpen(true), DELAY);
     return () => clearTimeout(timer);
   }, []);
 
-  if (!open) return null;
+  if (Capacitor.isNativePlatform() || !open) return null;
 
   const checkItOut = () => {
     window.open(SMARTLINK, "_blank", "noopener,noreferrer");

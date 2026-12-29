@@ -16,8 +16,8 @@ const TmdbRow = ({ title, items, isLoading, type, viewAll, ranked, subtitle }) =
   };
 
   return (
-    <section className="mb-6 md:mb-9">
-      <div className="mb-3 flex items-end justify-between gap-4">
+    <section className="mb-4 md:mb-5">
+      <div className="mb-2 flex items-end justify-between gap-4">
         <div>
           <h2 className="text-[17px] font-bold tracking-tight text-foreground md:text-[22px]">{t(title)}</h2>
           {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{t(subtitle)}</p>}
@@ -45,10 +45,10 @@ const TmdbRow = ({ title, items, isLoading, type, viewAll, ranked, subtitle }) =
         </div>
       </div>
 
-      <div ref={scroller} className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto scrollbar-hide pb-1 md:gap-3">
+      <div ref={scroller} className="-my-2 flex snap-x snap-mandatory gap-2 overflow-x-auto px-2 py-2 scrollbar-hide md:gap-2.5">
         {isLoading
           ? Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] w-[124px] flex-shrink-0 animate-pulse rounded-xl bg-card sm:w-[144px] md:w-[164px]" />
+              <div key={i} className="aspect-[2/3] w-[104px] flex-shrink-0 animate-pulse rounded-xl bg-card sm:w-[116px] md:w-[128px] lg:w-[136px]" />
             ))
           : items.slice(0, 20).map((item, idx) => (
               <TmdbCard

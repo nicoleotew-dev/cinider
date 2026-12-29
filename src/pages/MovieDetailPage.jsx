@@ -131,6 +131,7 @@ const MovieDetailPage = () => {
               <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <Link
                   to={`/watch/movie/${data.id}`}
+                  data-tv-initial-focus="true"
                   className="dulo-pill bg-white px-7 text-black shadow-xl hover:bg-white/85"
                 >
                   <Play className="w-4 h-4 fill-current" /> Play

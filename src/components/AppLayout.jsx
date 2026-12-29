@@ -1,24 +1,24 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import SideRail from "./dulo/SideRail";
 import BottomNav from "./BottomNav";
 import TvRemote from "./tv/TvRemote";
 import SmartlinkPopup from "./SmartlinkPopup";
 import WatchlistReminder from "./WatchlistReminder";
 import TvCursor from "./tv/TvCursor";
-import { useTvCommands } from "@/hooks/useTvCommands";
 import { installPlayFullscreen } from "@/lib/fullscreen";
 
 /** Cinider shell: collapsible icon rail + content column. */
 const AppLayout = ({ children, hideNav }) => {
   const { pathname } = useLocation();
-  useTvCommands();
+  const navigationType = useNavigationType();
 
   useEffect(() => installPlayFullscreen(), []);
 
   useEffect(() => {
+    if (navigationType === "POP") return;
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, [pathname]);
+  }, [pathname, navigationType]);
 
   if (hideNav) return <>{children}</>;
 

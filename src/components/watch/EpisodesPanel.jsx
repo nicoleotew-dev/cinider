@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Check, Play, X } from "lucide-react";
 import { img } from "@/lib/tmdb";
 
@@ -6,8 +7,20 @@ import { img } from "@/lib/tmdb";
  * then the episode list. Watched episodes carry a tick so you can see where you are.
  */
 export default function EpisodesPanel({ seasons, season, episodes, episode, watched = [], onSeason, onEpisode, onClose }) {
+  const activeSeason = useRef(null);
+
+  useEffect(() => {
+    const target = activeSeason.current || document.querySelector("[data-watch-episode]");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, []);
+
   return (
-    <aside className="absolute inset-y-2 right-2 z-30 flex w-[340px] max-w-[88vw] flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0d0a0c]/92 backdrop-blur-md">
+    <aside
+      data-tv-open="true"
+      data-watch-overlay="true"
+      className="absolute inset-y-2 right-2 z-30 flex w-[340px] max-w-[88vw] flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0d0a0c]/92 backdrop-blur-md"
+    >
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5">
         <p className="text-[15px] font-black uppercase tracking-[0.14em] text-white/70">Episodes</p>
         <button
@@ -23,6 +36,7 @@ export default function EpisodesPanel({ seasons, season, episodes, episode, watc
         {seasons.map((item) => (
           <button
             key={item.season_number}
+            ref={item.season_number === season ? activeSeason : undefined}
             onClick={() => onSeason(item.season_number)}
             className={`shrink-0 rounded-full px-4 py-2.5 text-[15px] font-bold outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
               item.season_number === season
@@ -43,6 +57,7 @@ export default function EpisodesPanel({ seasons, season, episodes, episode, watc
           return (
             <button
               key={item.episode_number}
+              data-watch-episode="true"
               onClick={() => onEpisode(item.episode_number)}
               className={`flex w-full items-center gap-3 px-3 py-2.5 text-left outline-none transition ${
                 active ? "bg-white/15" : "hover:bg-white/10"

@@ -25,7 +25,7 @@ const HeroBanner = ({ items = [], type = "movie", isLoading }) => {
   }, [list.length]);
 
   if (isLoading || list.length === 0) {
-    return <div className="mb-6 h-[300px] animate-pulse rounded-2xl bg-card md:h-[440px] lg:h-[520px]" />;
+    return <div className="mb-4 h-[220px] animate-pulse rounded-2xl bg-card md:h-[260px] lg:h-[280px]" />;
   }
 
   const item = list[Math.min(index, list.length - 1)];
@@ -37,14 +37,14 @@ const HeroBanner = ({ items = [], type = "movie", isLoading }) => {
   const detailPath = `/${mediaType}/${item.id}`;
 
   return (
-    <section className="relative mb-6 md:mb-8">
-      <div className="relative h-[320px] overflow-hidden rounded-2xl bg-card sm:h-[380px] md:h-[460px] lg:h-[540px]">
+    <section className="relative mb-4 md:mb-5">
+      <div className="relative h-[230px] overflow-hidden rounded-2xl bg-card sm:h-[245px] md:h-[260px] lg:h-[280px]">
         {backdrop && <img src={backdrop} alt={title} className="absolute inset-0 h-full w-full object-cover" />}
         <div className="absolute inset-0 dulo-hero-fade" />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 to-transparent" />
 
-        <div className="relative flex h-full flex-col justify-end gap-3 p-5 sm:max-w-[68%] md:max-w-[58%] md:gap-4 md:p-10">
-          <h1 className="text-xl font-black leading-[1.1] tracking-tight text-white text-shadow-hero sm:text-2xl md:text-4xl lg:text-[42px]">
+        <div className="relative flex h-full flex-col justify-end gap-2 p-4 sm:max-w-[68%] md:max-w-[58%] md:gap-2.5 md:p-6">
+          <h1 className="text-xl font-black leading-[1.1] tracking-tight text-white text-shadow-hero sm:text-2xl md:text-3xl lg:text-[34px]">
             {title}
           </h1>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-white/85 md:text-[13px]">
@@ -64,7 +64,7 @@ const HeroBanner = ({ items = [], type = "movie", isLoading }) => {
             <span className="font-semibold text-white">#{index + 1} on Cinider today</span>
           </div>
           {item.overview && (
-            <p className="line-clamp-3 max-w-xl text-[12px] leading-relaxed text-white/75 md:text-sm">{item.overview}</p>
+            <p className="line-clamp-2 max-w-xl text-[11px] leading-relaxed text-white/75 md:text-xs">{item.overview}</p>
           )}
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
             <Link
