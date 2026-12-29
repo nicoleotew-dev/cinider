@@ -5,7 +5,6 @@ import HeroBanner from "@/components/dulo/HeroBanner";
 import HomeRows from "@/components/home/HomeRows";
 import KidsRows from "@/components/home/KidsRows";
 import AdSlot from "@/components/ads/AdSlot";
-import NativeAdBanner from "@/components/ads/NativeAdBanner";
 import { useTrendingMovies, useTrendingTv } from "@/hooks/useTmdb";
 
 const HomePage = () => {
@@ -30,8 +29,6 @@ const HomePage = () => {
       <AdSlot slot="home-top" />
 
       {kids ? <KidsRows /> : <HomeRows />}
-
-      <NativeAdBanner slot="home-bottom" />
     </AppLayout>
   );
 };

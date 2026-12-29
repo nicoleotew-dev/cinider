@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -105,6 +106,7 @@ public class MainActivity extends BridgeActivity {
         WebSettings settings = webView.getSettings();
         settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             Set<String> originRules = new HashSet<>();
             originRules.add(appScheme + "://" + appHost);
@@ -184,7 +186,8 @@ public class MainActivity extends BridgeActivity {
         return appHost.equals(normalized)
             || APP_RESOURCE_HOSTS.contains(normalized)
             || isAdResourceHost(normalized)
-            || normalized.equals(currentPlayerHost);
+            || normalized.equals(currentPlayerHost)
+            || (currentPlayerHost != null && normalized.endsWith("." + currentPlayerHost));
     }
 
     private void dispatchPlayerKey(String key) {

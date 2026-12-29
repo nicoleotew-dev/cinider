@@ -77,6 +77,10 @@ export function useTvCommands() {
               break;
             }
             const route = location.pathname;
+            if (route === "/" || route === "/home" || route === "/cinider" || route === "/cinider/") {
+              window.dispatchEvent(new CustomEvent("cinider:tv-exit-dialog"));
+              break;
+            }
             const meaningfulRoute = route && route !== "/" && route !== "/home" && route !== "/cinider" && route !== "/cinider/";
             const historyIndex = window.history.state?.idx ?? 0;
             if (meaningfulRoute && historyIndex > 0) {

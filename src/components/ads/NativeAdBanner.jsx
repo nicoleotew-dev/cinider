@@ -15,7 +15,7 @@ const nativeDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${BAS
  * Second banner placement. Loads only when it nears the viewport, and stays
  * off for kids profiles and when its slot is switched off in Settings.
  */
-export default function NativeAdBanner({ className = "", slot = "home-bottom", label = "Advertisement" }) {
+export default function NativeAdBanner({ className = "", slot = "page-footer", label = "Advertisement", count = 1 }) {
   const holderRef = useRef(null);
   const [visible, setVisible] = useState(false);
   const [enabled, setEnabled] = useState(() => isAdSlotOn(slot));
@@ -52,22 +52,29 @@ export default function NativeAdBanner({ className = "", slot = "home-bottom", l
   return (
     <div
       ref={holderRef}
-      className={`flex w-full items-center justify-center py-3 ${className}`}
+      className={`grid w-full grid-cols-1 items-center gap-3 py-3 sm:grid-cols-2 xl:grid-cols-4 ${className}`}
       data-ad-slot={slot}
       aria-label={label}
     >
-      {visible ? (
-        <iframe
-          title={label}
-          srcDoc={nativeDoc}
-          loading="lazy"
-          scrolling="no"
-          sandbox="allow-scripts allow-same-origin"
-          style={{ width: "100%", maxWidth: "728px", height: "100px", border: 0, display: "block" }}
-        />
-      ) : (
-        <div style={{ width: "100%", maxWidth: "728px", height: "100px", opacity: 0 }} aria-hidden="true" />
-      )}
+      {Array.from({ length: Math.max(1, Math.min(4, count)) }, (_, index) => (
+        visible ? (
+          <iframe
+            key={`${slot}-${index}`}
+            title={`${label} ${index + 1}`}
+            srcDoc={nativeDoc}
+            loading="lazy"
+            scrolling="no"
+            sandbox="allow-scripts allow-forms allow-top-navigation-by-user-activation"
+            style={{ width: "100%", height: "100px", border: 0, display: "block" }}
+          />
+        ) : (
+          <div
+            key={`${slot}-${index}`}
+            style={{ width: "100%", height: "100px", opacity: 0 }}
+            aria-hidden="true"
+          />
+        )
+      ))}
     </div>
   );
 }

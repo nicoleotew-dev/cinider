@@ -9,7 +9,7 @@ import ServerPicker from "@/components/watch/ServerPicker";
 import EpisodesPanel from "@/components/watch/EpisodesPanel";
 import { tmdb, img } from "@/lib/tmdb";
 import {
-  ANIME_SOURCE, PLAYER_SOURCE_OPTIONS, DEFAULT_PLAYER_SOURCE, getEmbedUrl,
+  ANIME_SOURCE, PLAYER_SOURCE_OPTIONS, DEFAULT_PLAYER_SOURCE, getEmbedUrl, getPlayerSourceOptions,
   isAnimeTitle, isRedirectBlockOn, setRedirectBlock,
 } from "@/lib/playerServers";
 import { applyVolume } from "@/lib/tvRemote";
@@ -40,6 +40,7 @@ export default function WatchPage() {
   const [barOpen, setBarOpen] = useState(true);
   const [protectedMode, setProtectedMode] = useState(isRedirectBlockOn);
   const [serverMenu, setServerMenu] = useState(false);
+  const [serverOptions, setServerOptions] = useState(getPlayerSourceOptions);
   const [muted, setMuted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -224,12 +225,13 @@ export default function WatchPage() {
   const seasons = (data?.seasons || []).filter((s) => s.season_number > 0);
   const detailPath = mediaType === "tv" ? `/tv/${id}` : `/movie/${id}`;
   const isSeries = mediaType === "tv";
-  const serverLabel = PLAYER_SOURCE_OPTIONS.find((option) => option.id === source)?.label || "This server";
+  const serverLabel = serverOptions.find((option) => option.id === source)?.label || "This server";
 
   const episodeIndex = episodes.findIndex((ep) => ep.episode_number === episode);
   const nextEpisode = episodes[episodeIndex + 1];
   const prevEpisode = episodes[episodeIndex - 1];
   const nextSeason = seasons.find((s) => s.season_number === season + 1);
+  const previousSeason = seasons.find((s) => s.season_number === season - 1);
 
   const close = () => navigate(detailPath);
 
@@ -257,6 +259,14 @@ export default function WatchPage() {
     }
   };
 
+  const goPreviousEpisode = () => {
+    if (prevEpisode) setEpisode(prevEpisode.episode_number);
+    else if (previousSeason) {
+      setSeason(previousSeason.season_number);
+      setEpisode(Math.max(1, previousSeason.episode_count || 1));
+    }
+  };
+
   // "Next" follows the series, or replays the title for a movie.
   const goNext = () => {
     if (isSeries && (nextEpisode || nextSeason)) goNextEpisode();
@@ -281,6 +291,12 @@ export default function WatchPage() {
     window.addEventListener("cinider:close-top-overlay", closeTopOverlay);
     return () => window.removeEventListener("cinider:close-top-overlay", closeTopOverlay);
   }, [closeEpisodes, closeServers, serverMenu, showEpisodes]);
+
+  useEffect(() => {
+    const updateServerOptions = () => setServerOptions(getPlayerSourceOptions());
+    window.addEventListener("cinider:player-servers:changed", updateServerOptions);
+    return () => window.removeEventListener("cinider:player-servers:changed", updateServerOptions);
+  }, []);
 
   useEffect(() => {
     if (!barOpen) return undefined;
@@ -343,6 +359,9 @@ export default function WatchPage() {
           <PlayerBar
             badge={isSeries ? `S${season}·E${episode}` : "MOVIE"}
             title={title}
+            previousLabel="Previous episode"
+            onPrevious={goPreviousEpisode}
+            showPrevious={isSeries && Boolean(prevEpisode || previousSeason)}
             nextLabel={isSeries ? "Next episode" : "Next"}
             onNext={goNext}
             onFullscreen={toggleFullscreen}
@@ -384,7 +403,7 @@ export default function WatchPage() {
         {/* Inside the player shell so it stays visible in real full screen. */}
         {serverMenu && (
           <ServerPicker
-            options={PLAYER_SOURCE_OPTIONS}
+            options={serverOptions}
             active={source}
             urlFor={urlFor}
             onPick={(nextId) => {

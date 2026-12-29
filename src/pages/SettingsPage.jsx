@@ -48,7 +48,7 @@ const storageSize = () => {
   }
 };
 
-const PRIVACY_TEXT = "Cinider stores your watchlist, history and viewing statistics on this device only. Nothing is uploaded, shared or sold, and kids profiles never show advertising.";
+const PRIVACY_TEXT = "Cinider stores your watchlist, history and viewing statistics on this device. Third-party advertising providers may receive technical data, such as your IP address and ad cookies, to deliver ads. Kids profiles never show advertising.";
 const TERMS_TEXT = "Cinider streams publicly available metadata and third-party playlists. Availability of any title or channel depends on its source. Use the app lawfully and at your own risk.";
 
 export default function SettingsPage() {
@@ -70,8 +70,15 @@ export default function SettingsPage() {
 
   const saveCustomServer = () => {
     const url = customUrl.trim();
-    if (!/^https?:\/\//i.test(url)) {
-      toast.error("Use a server link starting with http");
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      toast.error("Enter a valid server URL");
+      return;
+    }
+    if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+      toast.error("Use a valid HTTPS server link");
       return;
     }
     saveServerOverride("custom", url);
@@ -81,6 +88,7 @@ export default function SettingsPage() {
   const removeCustomServer = () => {
     saveServerOverride("custom", "");
     setCustomUrl("");
+    if (source === "custom") chooseSource(DEFAULT_PLAYER_SOURCE);
     toast.success("Server removed");
   };
 
@@ -269,7 +277,7 @@ export default function SettingsPage() {
           </Section>
 
           <Section icon={Info} title="About and support">
-            <SettingRow label="App Version" type="info" value="1.0.0" />
+            <SettingRow label="App Version" type="info" value="1.0.5" />
             <SettingRow label="Check for Updates" type="action" action={() => toast.success("Cinider is up to date")} actionLabel="Check" />
             <SettingRow label="What's New" hint="Your Cinema stats and awards." type="action" action={() => toast("New: Your Cinema and a redesigned player.")} actionLabel="View" />
             <SettingRow label="Help Center" type="link" action="mailto:support@cinider.app?subject=Cinider%20help" actionLabel="Open" />

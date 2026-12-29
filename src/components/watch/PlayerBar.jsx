@@ -1,4 +1,4 @@
-import { Lock, LockOpen, Maximize, Minimize, Server, SkipForward, X, EyeOff, List } from "lucide-react";
+import { Lock, LockOpen, Maximize, Minimize, Server, SkipBack, SkipForward, X, EyeOff, List } from "lucide-react";
 
 const BarButton = ({ onClick, label, active, initialFocus, children }) => (
   <button
@@ -18,7 +18,7 @@ const BarButton = ({ onClick, label, active, initialFocus, children }) => (
 
 /** Player control bar — TV-sized tinted buttons: next, full screen, servers, sandbox, hide. */
 export default function PlayerBar({
-  badge, title, nextLabel, onNext,
+  badge, title, previousLabel, onPrevious, showPrevious = false, nextLabel, onNext,
   onFullscreen, isFullscreen,
   onServers, showNext = true, onEpisodes, showEpisodes = false, onSandbox, sandboxOn, onHide, onClose,
 }) {
@@ -30,6 +30,12 @@ export default function PlayerBar({
       <p className="min-w-0 shrink truncate text-[15px] font-bold text-foreground">{title}</p>
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        {showPrevious && (
+          <BarButton onClick={onPrevious} label={previousLabel}>
+            <SkipBack /> {previousLabel}
+          </BarButton>
+        )}
+
         {showNext && (
           <BarButton onClick={onNext} label={nextLabel} initialFocus>
             <SkipForward /> {nextLabel}

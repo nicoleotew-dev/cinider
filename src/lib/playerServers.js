@@ -42,6 +42,12 @@ export const PLAYER_SOURCE_OPTIONS = Object.keys(PLAYER_SERVERS)
     label: PLAYER_SERVERS[id].name,
   }));
 
+export function getPlayerSourceOptions() {
+  const options = [...PLAYER_SOURCE_OPTIONS];
+  if (loadServerOverrides().custom) options.push({ id: "custom", label: "My server" });
+  return options;
+}
+
 /** Player sandbox — when on, every server plays inside a sandbox that blocks pop-ups and redirects. Off by default; the shield in the player turns it on. */
 export function isRedirectBlockOn() {
   try { const v = localStorage.getItem("cinider:tv:blockRedirects"); return v ? JSON.parse(v) === true : false; } catch { return false; }
